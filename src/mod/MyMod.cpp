@@ -1,5 +1,5 @@
 #include "mod/MyMod.h"
-
+#include "seed-cracker/onEnable.h"
 #include "ll/api/mod/RegisterHelper.h"
 
 namespace my_mod {
@@ -16,14 +16,13 @@ bool MyMod::load() {
 }
 
 bool MyMod::enable() {
-    getSelf().getLogger().debug("Enabling...");
-    // Code for enabling the mod goes here.
+    onEnable(getSelf());
     return true;
 }
 
 bool MyMod::disable() {
     getSelf().getLogger().debug("Disabling...");
-    // Code for disabling the mod goes here.
+    onDisable();
     return true;
 }
 
