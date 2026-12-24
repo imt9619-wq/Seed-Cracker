@@ -9,14 +9,15 @@
 #include "JungleTemple.h"
 #include "MCStructure.h"
 #include "Outpost.h"
+#include "TrialChamber.h"
 #include "WitchHut.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/level/ChunkPos.h"
+#include "mc/world/level/BlockPos.h"
 #include "mc/world/level/dimension/Dimension.h"
 
 #include <condition_variable>
-#include <cstdint>
 #include <deque>
 #include <mutex>
 #include <thread>
@@ -53,6 +54,7 @@ class StructureFinder {
     JungleTemple                      jungleTemple;
     WitchHut                          witchHut;
     BuriedTreasure                    buriedTreasure;
+    TrialChamber                      trialChamber;
 
     std::mutex              mutex;
     std::condition_variable cv;

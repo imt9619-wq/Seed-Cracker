@@ -3,15 +3,17 @@
 //
 
 #include "onEnable.h"
+#include "finder/ChunkLoadedEvent.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/world/ClientLevelTickEvent.h"
-#include "ChunkLoadedEvent.h"
-#include "structure/StructureFinder.h"
+#include "finder/structure/StructureFinder.h"
+#include "ui/ModUI.h"
 
 namespace ev = ll::event;
 
 namespace {
 StructureFinder* activeFinder = nullptr;
+ModUI* activeUi = nullptr;
 }
 
 void onEnable(const ll::mod::Mod& mod) {
@@ -19,7 +21,10 @@ void onEnable(const ll::mod::Mod& mod) {
     auto& bus = ev::EventBus::getInstance();
 
     static StructureFinder finder;
+    static ModUI ui;
     activeFinder = &finder;
+    activeUi = &ui;
+    ui.start(logger);
 
     bus.emplaceListener<ChunkLoadedEvent>(
         [&logger](ChunkLoadedEvent& e) {
@@ -35,6 +40,10 @@ void onEnable(const ll::mod::Mod& mod) {
 }
 
 void onDisable() {
+    if (activeUi != nullptr) {
+        activeUi->stop();
+        activeUi = nullptr;
+    }
     if (activeFinder != nullptr) {
         activeFinder->shutdown();
         activeFinder = nullptr;

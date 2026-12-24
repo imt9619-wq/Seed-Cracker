@@ -92,19 +92,32 @@ int ChunkSnapshot::biomeKey(int localX, int y, int localZ) {
 }
 
 std::string const& ChunkSnapshot::blockName(int localX, int y, int localZ) const {
+    static std::string const missing;
+    if (!inChunk(localX, localZ) || y < mMinY || y >= mMaxY || mPalette.empty()) {
+        return missing;
+    }
     return mPalette[mCells[static_cast<size_t>(index(localX, y, localZ))].name];
 }
 
 bool ChunkSnapshot::isAir(int localX, int y, int localZ) const {
+    if (!inChunk(localX, localZ) || y < mMinY || y >= mMaxY) {
+        return false;
+    }
     return (mCells[static_cast<size_t>(index(localX, y, localZ))].flags & kAir) != 0;
 }
 
 bool ChunkSnapshot::isChest(int localX, int y, int localZ) const {
+    if (!inChunk(localX, localZ) || y < mMinY || y >= mMaxY) {
+        return false;
+    }
     Cell const& cell = mCells[static_cast<size_t>(index(localX, y, localZ))];
     return (cell.flags & kChest) != 0 || mPalette[cell.name].find("chest") != std::string::npos;
 }
 
 bool ChunkSnapshot::isLever(int localX, int y, int localZ) const {
+    if (!inChunk(localX, localZ) || y < mMinY || y >= mMaxY) {
+        return false;
+    }
     return (mCells[static_cast<size_t>(index(localX, y, localZ))].flags & kLever) != 0;
 }
 

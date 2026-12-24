@@ -2,8 +2,7 @@
 
 #include "MCStructure.h"
 
-// Swamp hut: spruce hut on oak-log stilts, with a cauldron, crafting table,
-// and potted red mushroom. Bedrock fills the cauldron with a potion.
+// Swamp hut starts at the chunk northwest corner. The cauldron sits at local 4, 6.
 class WitchHut : public MCStructure {
 public:
     bool findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) override;

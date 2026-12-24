@@ -55,7 +55,7 @@ bool Outpost::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos)
     bool const towerWood = darkOakLogs >= 12 && darkOakPlanks >= 12 && birchPlanks >= 12;
     bool const towerLoot = chests >= 1 || banners >= 1;
     if (towerWood && towerLoot && darkOakFences >= 4) {
-        outPos = anchor;
+        outPos = anchor.add({-6, 0 , 12});
         return true;
     }
 

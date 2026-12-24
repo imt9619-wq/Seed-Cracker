@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include "ll/api/io/Logger.h"
 #include "ll/api/mod/Mod.h"
 
 void onEnable(const ll::mod::Mod&);
