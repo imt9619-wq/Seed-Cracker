@@ -17,21 +17,6 @@ bool isSwampBiome(std::string const& biome) {
         && (name.find("swamp") != std::string::npos || name.find("swampland") != std::string::npos);
 }
 
-StructureMatching hutPattern() {
-    StructureMatching match;
-    match.origin = BlockPos{8, 0, 8};
-    match.wiggleMin = 0;
-    match.wiggleMax = 1;
-    match.mirror = false;
-    match.toMatch = {
-        {BlockPos{4, 0, 6}, "cauldron"},
-        {BlockPos{3, 0, 6}, "crafting_table"},
-        {BlockPos{1, 1, 5}, "flower_pot"},
-        {BlockPos{1, 0, 2}, "oak_log"},
-        {BlockPos{5, 0, 2}, "oak_log"},
-    };
-    return match;
-}
 } // namespace
 
 bool WitchHut::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
@@ -39,8 +24,7 @@ bool WitchHut::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos
         return false;
     }
 
-    StructureMatching match = hutPattern();
-    if (!match.tryGetMatch(chunk, outPos)) {
+    if (!hutPattern.tryGetMatch(chunk, outPos)) {
         return false;
     }
 

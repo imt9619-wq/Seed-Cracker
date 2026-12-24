@@ -18,7 +18,6 @@ bool isNaturalHolder(std::string const& name) {
         || name.find("grass") != std::string::npos
         || name.find("clay") != std::string::npos
         || name.find("ore") != std::string::npos
-        || name.find("deepslate") != std::string::npos
         || name.find("tuff") != std::string::npos
         || name.find("andesite") != std::string::npos
         || name.find("granite") != std::string::npos
@@ -36,16 +35,13 @@ bool isCover(ChunkSnapshot const& chunk, int y) {
         || name.find("dirt") != std::string::npos
         || name.find("clay") != std::string::npos
         || name.find("water") != std::string::npos
-        || name.find("ore") != std::string::npos
-        || name.find("deepslate") != std::string::npos;
+        || name.find("ore") != std::string::npos;
 }
 
 StructureMatching treasurePattern() {
     StructureMatching match;
     match.origin = BlockPos{kTreasureLocal, 0, kTreasureLocal};
-    match.wiggleMin = 0;
-    match.wiggleMax = 1;
-    match.mirror = false;
+    match.fixedDir = true;
     match.toMatch = {
         {BlockPos{kTreasureLocal, 0, kTreasureLocal}, "chest"},
     };
@@ -59,11 +55,7 @@ bool BuriedTreasure::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& 
     }
 
     StructureMatching match = treasurePattern();
-    BlockPos cursor{};
-    BlockPos const* after = nullptr;
-    while (match.tryGetMatch(chunk, outPos, after)) {
-        cursor = outPos;
-        after = &cursor;
+    while (match.tryGetMatch(chunk, outPos)) {
 
         if (!chunk.isChest(kTreasureLocal, outPos.y, kTreasureLocal)) {
             continue;

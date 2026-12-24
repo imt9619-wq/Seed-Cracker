@@ -26,9 +26,8 @@ struct StructureMatching {
     BlockPos origin;
     int wiggleMin = 0;
     int wiggleMax = 1;
-    bool mirror = false;
-    int startDir = -1;
-    bool tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos, BlockPos const* after = nullptr) const;
+    int fixedDir = false;
+    bool tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos) const;
 };
 
 class MCStructure {

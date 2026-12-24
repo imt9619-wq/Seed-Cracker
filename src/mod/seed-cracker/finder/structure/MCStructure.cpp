@@ -59,7 +59,7 @@ bool MCStructure::isBlockName(std::string_view typeName, std::string_view id) {
 }
 
 bool MCStructure::isAnyBlockName(std::string_view typeName, std::initializer_list<std::string_view> ids) {
-    for (std::string_view id : ids) {
+    for (const std::string_view id : ids) {
         if (isBlockName(typeName, id)) {
             return true;
         }
@@ -86,49 +86,42 @@ bool nameMatches(std::string const& actual, std::string const& expected) {
     return MCStructure::isBlockName(actual, expected);
 }
 
-int placeAxis(int local, bool flip) {
-    return flip ? 15 - local : local;
+void rotate(int& x, int& z, const int rotateCount) {
+    int temp;
+    switch (rotateCount) {
+    case 0:
+        return;
+    case 1:
+        temp = z;
+        z = x;
+        x = 15-temp;
+        return;
+    case 2:
+        x = 15-x;
+        z = 15-z;
+        return;
+    default:
+        temp = x;
+        x = z;
+        z = 15-temp;
+    }
 }
 
-bool insideChunk(ChunkSnapshot const& chunk, int localX, int y, int localZ) {
-    return ChunkSnapshot::inChunk(localX, localZ) && y >= chunk.minY() && y < chunk.maxY();
-}
-
-bool afterPosition(BlockPos const& pos, BlockPos const& after) {
-    if (pos.x != after.x) {
-        return pos.x > after.x;
-    }
-    if (pos.z != after.z) {
-        return pos.z > after.z;
-    }
-    return pos.y > after.y;
-}
 } // namespace
 
-bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos, BlockPos const* after) const {
+bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos) const {
     if (!chunk.heightRangeOk() || toMatch.empty() || wiggleMax <= wiggleMin) {
         return false;
     }
 
     short const yMin = chunk.minY();
     short const yMax = chunk.maxY();
-    bool flips[4][2] = {{false, false}, {true, false}, {false, true}, {true, true}};
-    if (startDir > 4){
-        return false;
-    }
-    if (startDir >= 0){
-        std::swap(flips[0], flips[startDir]);
-    }
-    int const flipCount = mirror ? 4 : 1;
-
     for (int wiggleX = wiggleMin; wiggleX < wiggleMax; ++wiggleX) {
         for (int wiggleZ = wiggleMin; wiggleZ < wiggleMax; ++wiggleZ) {
-            for (int flipIndex = 0; flipIndex < flipCount; ++flipIndex) {
-                bool const xFlip = flips[flipIndex][0];
-                bool const zFlip = flips[flipIndex][1];
-                int const originX = placeAxis(origin.x + wiggleX, xFlip);
-                int const originZ = placeAxis(origin.z + wiggleZ, zFlip);
-
+            constexpr int rotateCount = 4;
+            int originX = origin.x + wiggleX;
+            int originZ = origin.z + wiggleZ;
+            for (int i = 0; i < rotateCount; ++i) {
                 for (int cy = yMin; cy < yMax; ++cy) {
                     int const originY = origin.y + cy;
                     if (originY < yMin || originY >= yMax) {
@@ -136,16 +129,12 @@ bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos
                     }
 
                     BlockPos const candidate = chunk.worldPos(originX, originY, originZ);
-                    if (after != nullptr && !afterPosition(candidate, *after)) {
-                        continue;
-                    }
-
                     bool matched = true;
-                    for (Matching const& entry : toMatch) {
-                        int const x = placeAxis(entry.offset.x + wiggleX, xFlip);
-                        int const y = entry.offset.y + cy;
-                        int const z = placeAxis(entry.offset.z + wiggleZ, zFlip);
-                        if (!insideChunk(chunk, x, y, z) || !nameMatches(chunk.blockName(x, y, z), entry.name)) {
+                    for (const auto& [offset, name] : toMatch) {
+                        int x = offset.x + wiggleX;
+                        int z = offset.z + wiggleZ;
+                        rotate(x, z, i);
+                        if (int const y = offset.y + cy; !nameMatches(chunk.blockName(x, y, z), name)) {
                             matched = false;
                             break;
                         }
@@ -157,9 +146,10 @@ bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos
                     outPos = candidate;
                     return true;
                 }
-                if (startDir >= 0) {
+                if (fixedDir) {
                     break;
                 }
+                rotate(originX, originZ, 1);
             }
         }
     }

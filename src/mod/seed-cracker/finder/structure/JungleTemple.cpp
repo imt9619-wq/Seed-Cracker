@@ -4,9 +4,6 @@ namespace {
 StructureMatching templePattern() {
     StructureMatching match;
     match.origin = BlockPos{7, 0, 1};
-    match.wiggleMin = 0;
-    match.wiggleMax = 1;
-    match.mirror = false;
     match.toMatch = {
         {BlockPos{1, 0, 8}, "tripwire_hook"},
         {BlockPos{4, 0, 8}, "tripwire_hook"},
