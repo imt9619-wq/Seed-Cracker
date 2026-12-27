@@ -4,12 +4,12 @@
 
 #include "ChunkLoadedEvent.h"
 
+#include "MCStructure.h"
 #include "ll/api/event/Emitter.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/client/multiplayer/ClientLevel.h"
 #include "mc/world/level/dimension/Dimension.h"
-#include "structure/MCStructure.h"
 
 #include <unordered_set>
 

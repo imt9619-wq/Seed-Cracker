@@ -4,9 +4,9 @@
 
 #include "onEnable.h"
 #include "finder/ChunkLoadedEvent.h"
+#include "finder/StructureFinder.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/world/ClientLevelTickEvent.h"
-#include "finder/structure/StructureFinder.h"
 #include "ui/ModUI.h"
 
 namespace ev = ll::event;

@@ -36,8 +36,8 @@ void DirectX12::setCommandQueue(void* commandQueue) {
     }
 
     auto* queue = static_cast<ID3D12CommandQueue*>(commandQueue);
-    D3D12_COMMAND_QUEUE_DESC const description = queue->GetDesc();
-    if (description.Type != D3D12_COMMAND_LIST_TYPE_DIRECT) {
+    if (D3D12_COMMAND_QUEUE_DESC const description = queue->GetDesc();
+        description.Type != D3D12_COMMAND_LIST_TYPE_DIRECT) {
         return;
     }
 
@@ -121,8 +121,7 @@ void DirectX12::destroyProbeSwapChain() {
     }
 }
 
-bool DirectX12::matches(void* swapChainPointer) const {
-    auto* swapChain = static_cast<IDXGISwapChain*>(swapChainPointer);
+bool DirectX12::matches(IDXGISwapChain* swapChain) const {
     ID3D12Device* device = nullptr;
     bool const matched = SUCCEEDED(swapChain->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void**>(&device)));
     if (device != nullptr) {
@@ -131,7 +130,7 @@ bool DirectX12::matches(void* swapChainPointer) const {
     return matched;
 }
 
-bool DirectX12::attach(void* swapChainPointer) {
+bool DirectX12::attach(IDXGISwapChain* swapChain) {
     if (device_ != nullptr && context_ != nullptr && on12Device_ != nullptr) {
         return true;
     }
@@ -139,13 +138,12 @@ bool DirectX12::attach(void* swapChainPointer) {
         return false;
     }
 
-    auto* swapChain = static_cast<IDXGISwapChain*>(swapChainPointer);
     ID3D12Device* d3d12Device = nullptr;
     if (FAILED(swapChain->GetDevice(__uuidof(ID3D12Device), reinterpret_cast<void**>(&d3d12Device))) || d3d12Device == nullptr) {
         return false;
     }
 
-    IUnknown* queue = static_cast<IUnknown*>(commandQueue_);
+    auto* queue = static_cast<IUnknown*>(commandQueue_);
     ID3D11Device* device = nullptr;
     ID3D11DeviceContext* context = nullptr;
     HRESULT const created = D3D11On12CreateDevice(
@@ -178,12 +176,73 @@ bool DirectX12::attach(void* swapChainPointer) {
     return true;
 }
 
-bool DirectX12::render(void* swapChainPointer, ModUI& ui) {
-    if (!attach(swapChainPointer)) {
+bool DirectX12::cacheFrameResources(IDXGISwapChain* swapChain) {
+    if (frameResourcesReady_) {
+        return true;
+    }
+
+    IDXGISwapChain3* swapChain3 = nullptr;
+    if (FAILED(swapChain->QueryInterface(__uuidof(IDXGISwapChain3), reinterpret_cast<void**>(&swapChain3)))
+        || swapChain3 == nullptr) {
         return false;
     }
 
-    auto* swapChain = static_cast<IDXGISwapChain*>(swapChainPointer);
+    DXGI_SWAP_CHAIN_DESC description{};
+    if (FAILED(swapChain->GetDesc(&description))) {
+        swapChain3->Release();
+        return false;
+    }
+
+    frameResources_.swapChain3 = swapChain3;
+    for (UINT i = 0; i < description.BufferCount; ++i) {
+        ID3D12Resource* backBuffer = nullptr;
+        if (FAILED(swapChain->GetBuffer(i, __uuidof(ID3D12Resource), reinterpret_cast<void**>(&backBuffer)))
+            || backBuffer == nullptr) {
+            releaseFrameResources();
+            return false;
+        }
+
+        D3D11_RESOURCE_FLAGS flags{};
+        flags.BindFlags = D3D11_BIND_RENDER_TARGET;
+        ID3D11Resource* wrapped = nullptr;
+        HRESULT const wrappedResult = static_cast<ID3D11On12Device*>(on12Device_)->CreateWrappedResource(
+            backBuffer,
+            &flags,
+            D3D12_RESOURCE_STATE_PRESENT,
+            D3D12_RESOURCE_STATE_PRESENT,
+            __uuidof(ID3D11Resource),
+            reinterpret_cast<void**>(&wrapped)
+        );
+        backBuffer->Release();
+        if (FAILED(wrappedResult) || wrapped == nullptr) {
+            releaseFrameResources();
+            return false;
+        }
+
+        ID3D11RenderTargetView* renderTarget = nullptr;
+        HRESULT const created = static_cast<ID3D11Device*>(device_)->CreateRenderTargetView(
+            wrapped,
+            nullptr,
+            &renderTarget
+        );
+        if (FAILED(created) || renderTarget == nullptr) {
+            wrapped->Release();
+            releaseFrameResources();
+            return false;
+        }
+
+        frameResources_.preBuf.push_back(D12FrameResourcesOnBuffer{.renderTarget = renderTarget, .wrapped = wrapped});
+    }
+
+    frameResourcesReady_ = true;
+    return true;
+}
+
+bool DirectX12::render(IDXGISwapChain* swapChain, ModUI& ui) {
+    if (!attach(swapChain) || !cacheFrameResources(swapChain)) {
+        return false;
+    }
+
     if (!ui.graphicsReady()) {
         DXGI_SWAP_CHAIN_DESC description{};
         if (FAILED(swapChain->GetDesc(&description))) {
@@ -194,40 +253,11 @@ bool DirectX12::render(void* swapChainPointer, ModUI& ui) {
         }
     }
 
-    UINT bufferIndex = 0;
-    IDXGISwapChain3* swapChain3 = nullptr;
-    if (SUCCEEDED(swapChain->QueryInterface(__uuidof(IDXGISwapChain3), reinterpret_cast<void**>(&swapChain3))) && swapChain3 != nullptr) {
-        bufferIndex = swapChain3->GetCurrentBackBufferIndex();
-        swapChain3->Release();
-    }
-
-    ID3D12Resource* backBuffer = nullptr;
-    if (FAILED(swapChain->GetBuffer(bufferIndex, __uuidof(ID3D12Resource), reinterpret_cast<void**>(&backBuffer))) || backBuffer == nullptr) {
+    UINT const bufferIndex = frameResources_.swapChain3->GetCurrentBackBufferIndex();
+    if (bufferIndex >= frameResources_.preBuf.size()) {
         return false;
     }
-
-    D3D11_RESOURCE_FLAGS flags{};
-    flags.BindFlags = D3D11_BIND_RENDER_TARGET;
-    ID3D11Resource* wrapped = nullptr;
-    HRESULT const wrappedResult = static_cast<ID3D11On12Device*>(on12Device_)->CreateWrappedResource(
-        backBuffer,
-        &flags,
-        D3D12_RESOURCE_STATE_PRESENT,
-        D3D12_RESOURCE_STATE_PRESENT,
-        __uuidof(ID3D11Resource),
-        reinterpret_cast<void**>(&wrapped)
-    );
-    backBuffer->Release();
-    if (FAILED(wrappedResult) || wrapped == nullptr) {
-        return false;
-    }
-
-    ID3D11RenderTargetView* renderTarget = nullptr;
-    HRESULT const created = static_cast<ID3D11Device*>(device_)->CreateRenderTargetView(wrapped, nullptr, &renderTarget);
-    if (FAILED(created) || renderTarget == nullptr) {
-        wrapped->Release();
-        return false;
-    }
+    auto& [renderTarget, wrapped] = frameResources_.preBuf[bufferIndex];
 
     auto* on12Device = static_cast<ID3D11On12Device*>(on12Device_);
     on12Device->AcquireWrappedResources(&wrapped, 1);
@@ -235,12 +265,28 @@ bool DirectX12::render(void* swapChainPointer, ModUI& ui) {
     on12Device->ReleaseWrappedResources(&wrapped, 1);
     static_cast<ID3D11DeviceContext*>(context_)->Flush();
 
-    renderTarget->Release();
-    wrapped->Release();
     return true;
 }
 
-void DirectX12::releaseFrameResources() {}
+void DirectX12::releaseFrameResources() {
+    if (!frameResourcesReady_ && frameResources_.swapChain3 == nullptr && frameResources_.preBuf.empty()) {
+        return;
+    }
+    for (auto& [renderTarget, wrapped] : frameResources_.preBuf) {
+        if (renderTarget != nullptr) {
+            renderTarget->Release();
+        }
+        if (wrapped != nullptr) {
+            wrapped->Release();
+        }
+    }
+    frameResources_.preBuf.clear();
+    if (frameResources_.swapChain3 != nullptr) {
+        frameResources_.swapChain3->Release();
+        frameResources_.swapChain3 = nullptr;
+    }
+    frameResourcesReady_ = false;
+}
 
 void DirectX12::shutdown() {
     releaseFrameResources();

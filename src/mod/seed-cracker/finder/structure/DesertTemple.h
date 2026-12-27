@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MCStructure.h"
+#include "../MCStructure.h"
 
 // Desert pyramid: 21x21 sandstone temple. The ground-floor wind rose is orange
 // terracotta around one blue terracotta block, with a stone pressure plate below.

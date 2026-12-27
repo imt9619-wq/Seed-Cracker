@@ -1,10 +1,9 @@
 #pragma once
 
-#include "../ChunkLoadedEvent.h"
+#include "ChunkLoadedEvent.h"
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/ChunkPos.h"
 
-#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <vector>

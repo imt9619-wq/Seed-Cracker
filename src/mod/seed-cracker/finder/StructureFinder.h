@@ -3,19 +3,20 @@
 //
 
 #pragma once
-#include "BuriedTreasure.h"
 #include "ChunkSnapshot.h"
-#include "DesertTemple.h"
-#include "JungleTemple.h"
 #include "MCStructure.h"
-#include "Outpost.h"
-#include "TrialChamber.h"
-#include "WitchHut.h"
+#include "structure/BuriedTreasure.h"
+#include "structure/DesertTemple.h"
+#include "structure/JungleTemple.h"
+#include "structure/Outpost.h"
+#include "structure/TrialChamber.h"
+#include "structure/WitchHut.h"
 
 #include "ll/api/io/Logger.h"
-#include "mc/world/level/ChunkPos.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/level/ChunkPos.h"
 #include "mc/world/level/dimension/Dimension.h"
+#include "structure/Village.h"
 
 #include <condition_variable>
 #include <deque>
@@ -55,6 +56,7 @@ class StructureFinder {
     WitchHut                          witchHut;
     BuriedTreasure                    buriedTreasure;
     TrialChamber                      trialChamber;
+    Village                           village;
 
     std::mutex              mutex;
     std::condition_variable cv;

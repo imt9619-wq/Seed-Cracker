@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MCStructure.h"
+#include "../MCStructure.h"
 
 // Jungle pyramid starts at the chunk northwest corner. Tripwire hooks and
 // levers stay at fixed local positions inside that start chunk.

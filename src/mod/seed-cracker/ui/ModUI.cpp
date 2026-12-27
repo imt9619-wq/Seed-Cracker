@@ -165,7 +165,7 @@ void ModUI::shutdownGraphics() {
     window_ = nullptr;
 }
 
-void ModUI::invalidateDeviceObjects() {
+void ModUI::invalidateDeviceObjects() const {
     if (graphicsReady_) {
         ImGui_ImplDX11_InvalidateDeviceObjects();
     }
@@ -258,7 +258,7 @@ long long ModUI::handleMessage(void* windowPointer, unsigned int message, unsign
     return CallWindowProcW(previous, window, message, wParam, lParam);
 }
 
-void ModUI::confineCursor(bool confine) {
+void ModUI::confineCursor(bool confine) const {
     HWND window = static_cast<HWND>(window_);
     if (!confine || window == nullptr) {
         ClipCursor(nullptr);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MCStructure.h"
+#include "../MCStructure.h"
 
 // Trial chamber centers are either the tall central spawner column
 // or the ominous vault altar. The center is not locked to one chunk offset.

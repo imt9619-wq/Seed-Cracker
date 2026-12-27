@@ -41,10 +41,10 @@ void StructureFinder::workerLoop() {
 }
 
 void StructureFinder::scanSnapshot(ChunkSnapshot const& snapshot) {
-    MCStructure* finders[] = {&outpost, &desertTemple, &jungleTemple, &witchHut, &buriedTreasure, &trialChamber};
-    for (MCStructure* finder : finders) {
-        BlockPos found{};
-        if (finder->findStructureInChunk(snapshot, found)) {
+    for (MCStructure* finders[] =
+             {&outpost, &desertTemple, &jungleTemple, &witchHut, &buriedTreasure, &trialChamber, &village};
+         MCStructure* finder : finders) {
+        if (BlockPos found{}; finder->findStructureInChunk(snapshot, found)) {
             std::lock_guard lock(mutex);
             results.push_back(Match{finder->name(), found, snapshot.pos()});
         }
@@ -88,15 +88,15 @@ void StructureFinder::flushResults(ll::io::Logger const& logger) {
         ready.swap(results);
     }
 
-    for (Match const& match : ready) {
+    for (const auto& [name, pos, chunk] : ready) {
         logger.info(
             "{} at {}, {}, {} (chunk {}, {})",
-            match.name,
-            match.pos.x,
-            match.pos.y,
-            match.pos.z,
-            match.chunk.x,
-            match.chunk.z
+            name,
+            pos.x,
+            pos.y,
+            pos.z,
+            chunk.x,
+            chunk.z
         );
     }
 }

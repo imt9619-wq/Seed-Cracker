@@ -176,11 +176,11 @@ DirectX12& SwapChainHook::d3d12() {
     return d3d12_;
 }
 
-void SwapChainHook::onPresent(void* swapChain) {
-    if (ui_ == nullptr || swapChain == nullptr) {
+void SwapChainHook::onPresent(void* swapChainPtr) {
+    if (ui_ == nullptr || swapChainPtr == nullptr) {
         return;
     }
-
+    auto* swapChain = static_cast<IDXGISwapChain*>(swapChainPtr);
     if (active_ == nullptr) {
         if (d3d12_.matches(swapChain)) {
             active_ = &d3d12_;
@@ -198,7 +198,7 @@ void SwapChainHook::onPresent(void* swapChain) {
     }
 }
 
-void SwapChainHook::onBeforeResize() {
+void SwapChainHook::onBeforeResize() const {
     if (active_ != nullptr) {
         active_->releaseFrameResources();
     }

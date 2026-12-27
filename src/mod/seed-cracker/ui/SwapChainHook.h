@@ -17,7 +17,7 @@ public:
     DirectX12& d3d12();
 
     void onPresent(void* swapChain);
-    void onBeforeResize();
+    void onBeforeResize() const;
     void onExecuteCommandLists(void* commandQueue);
 
 private:

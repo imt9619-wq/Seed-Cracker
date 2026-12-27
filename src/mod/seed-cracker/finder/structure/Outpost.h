@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MCStructure.h"
+#include "../MCStructure.h"
 
 // Pillager outpost watchtower: dark oak frame, birch plank floors, cobblestone
 // base, dark oak fences, a chest, and ominous banners.

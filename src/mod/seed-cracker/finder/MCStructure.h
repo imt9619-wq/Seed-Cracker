@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../ChunkLoadedEvent.h"
+#include "ChunkLoadedEvent.h"
 #include "ChunkSnapshot.h"
 
 #include "mc/world/level/BlockPos.h"

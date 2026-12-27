@@ -1,5 +1,7 @@
 #pragma once
 
+#include <dxgi.h>
+
 class ModUI;
 
 struct SwapChainMethods {
@@ -17,8 +19,8 @@ public:
     [[nodiscard]] SwapChainMethods const& methods() const;
 
     [[nodiscard]] virtual char const* name() const = 0;
-    virtual bool matches(void* swapChain) const = 0;
-    virtual bool render(void* swapChain, ModUI& ui) = 0;
+    virtual bool matches(IDXGISwapChain* swapChain) const = 0;
+    virtual bool render(IDXGISwapChain* swapChain, ModUI& ui) = 0;
     virtual void releaseFrameResources() = 0;
     virtual void shutdown() = 0;
 

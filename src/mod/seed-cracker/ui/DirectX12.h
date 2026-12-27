@@ -1,29 +1,41 @@
 #pragma once
 
 #include "DirectXBase.h"
+#include <d3d11.h>
+#include <dxgi1_4.h>
+#include <vector>
 
 class DirectX12 : public DirectXBase {
+    struct D12FrameResourcesOnBuffer {
+        ID3D11RenderTargetView* renderTarget;
+        ID3D11Resource* wrapped;
+    };
+    struct D12FrameResources {
+        std::vector<D12FrameResourcesOnBuffer> preBuf;
+        IDXGISwapChain3* swapChain3;
+    };
 public:
-    char const* name() const override;
-    bool matches(void* swapChain) const override;
-    bool render(void* swapChain, ModUI& ui) override;
+    [[nodiscard]] char const* name() const override;
+    bool matches(IDXGISwapChain* swapChain) const override;
+    bool render(IDXGISwapChain* swapChain, ModUI& ui) override;
     void releaseFrameResources() override;
     void shutdown() override;
 
-    void* executeCommandLists() const;
+    [[nodiscard]] void* executeCommandLists() const;
     void setCommandQueue(void* commandQueue);
-    bool hasCommandQueue() const;
+    [[nodiscard]] bool hasCommandQueue() const;
 
-    void* device() const;
-    void* context() const;
+    [[nodiscard]] void* device() const;
+    [[nodiscard]] void* context() const;
 
 protected:
-    wchar_t const* probeClassName() const override;
+    [[nodiscard]] wchar_t const* probeClassName() const override;
     bool createProbeSwapChain(void* window) override;
     void destroyProbeSwapChain() override;
 
 private:
-    bool attach(void* swapChain);
+    bool attach(IDXGISwapChain* swapChain);
+    bool cacheFrameResources(IDXGISwapChain* swapChain);
 
     void* executeCommandLists_ = nullptr;
     void* commandQueue_ = nullptr;
@@ -34,4 +46,6 @@ private:
     void* probeFactory_ = nullptr;
     void* probeDevice_ = nullptr;
     void* probeQueue_ = nullptr;
+    D12FrameResources frameResources_{};
+    bool frameResourcesReady_ = false;
 };
