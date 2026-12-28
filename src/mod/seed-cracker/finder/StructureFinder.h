@@ -4,25 +4,21 @@
 
 #pragma once
 #include "ChunkSnapshot.h"
+#include "FinderEventHandler.h"
 #include "MCStructure.h"
-#include "structure/BuriedTreasure.h"
-#include "structure/DesertTemple.h"
-#include "structure/JungleTemple.h"
-#include "structure/Outpost.h"
-#include "structure/TrialChamber.h"
-#include "structure/WitchHut.h"
+#include "UiEventHandler.h"
 
 #include "ll/api/io/Logger.h"
 #include "mc/world/level/BlockPos.h"
 #include "mc/world/level/ChunkPos.h"
 #include "mc/world/level/dimension/Dimension.h"
-#include "structure/Village.h"
 
-#include <condition_variable>
-#include <deque>
-#include <mutex>
+#include <atomic>
+#include <shared_mutex>
+#include <blockingconcurrentqueue.h>
+#include <optional>
+#include <parallel_hashmap/phmap.h>
 #include <thread>
-#include <unordered_set>
 
 struct LevelChunkPos{
     ChunkPos cpos;
@@ -43,40 +39,45 @@ struct std::hash<LevelChunkPos> {
 }; // namespace std
 
 class StructureFinder {
+    friend class FinderEventHandler;
     struct Match {
-        char const* name;
+        char const* name = "";
         BlockPos    pos;
         ChunkPos    chunk;
     };
 
-    std::unordered_set<std::uint64_t> searched;
-    Outpost                           outpost;
-    DesertTemple                      desertTemple;
-    JungleTemple                      jungleTemple;
-    WitchHut                          witchHut;
-    BuriedTreasure                    buriedTreasure;
-    TrialChamber                      trialChamber;
-    Village                           village;
+    ll::io::Logger* logger_ = nullptr;
 
-    std::mutex              mutex;
-    std::condition_variable cv;
-    std::deque<ChunkSnapshot> jobs;
-    std::deque<Match>         results;
-    std::thread               worker;
-    bool                      stopping = false;
+    phmap::flat_hash_set<std::uint64_t> searched{4095};
+
+    std::vector<std::unique_ptr<MCStructure>> finders;
+
+    std::atomic<int> chunksInQueue{0};
+    std::atomic<int> searchedChunks{0};
+
+    moodycamel::BlockingConcurrentQueue<std::optional<ChunkSnapshot>> chunkQueue;
+    std::thread               chunkWorker;
+
+    FinderEventQueue* finderEventQueue_ = nullptr;
+    UiEventQueue*     uiEventQueue_     = nullptr;
+    std::thread       finderEventWorker;
+    std::shared_mutex rmu;
+    bool started = false;
 
     void startWorker();
     void workerLoop();
     void scanSnapshot(ChunkSnapshot const& snapshot);
-
+    void startUiHandler();
+    void uiHandlerLoop();
+    void registerStructureFinder(std::unique_ptr<MCStructure> s);
 public:
-    StructureFinder() = default;
+    StructureFinder();
     ~StructureFinder();
 
+    void start(ll::io::Logger* logger, FinderEventQueue* finderEventQueue, UiEventQueue* uiEventQueue);
     StructureFinder(StructureFinder const&)            = delete;
     StructureFinder& operator=(StructureFinder const&) = delete;
 
-    void inspectChunk(ChunkLoadedEvent& event, ll::io::Logger const& logger);
-    void flushResults(ll::io::Logger const& logger);
+    void inspectChunk(ChunkLoadedEvent& event);
     void shutdown();
 };

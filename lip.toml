@@ -3,8 +3,8 @@ id = "github.com/LiteLDev/levilamina-mod-template"
 version = "0.0.0"
 
 [info]
-name = "My Mod"
-description = "Description of my mod"
+name = "Levi Seed Cracker"
+description = "A seed cracking mod."
 tags = []
 logo = "https://example.com/my-mod/avatar.png"
 

@@ -9,6 +9,7 @@
 
 #include "mc/world/level/BlockPos.h"
 
+#include <atomic>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -32,8 +33,12 @@ struct StructureMatching {
 
 class MCStructure {
 public:
+    std::atomic<bool> disabled{false};
+    [[nodiscard]] bool getDisabled() const { return disabled.load(std::memory_order_relaxed); }
+    void setDisabled(bool const setTo) { disabled.store(setTo, std::memory_order_relaxed); }
+    virtual bool findStructureInChunkWhenEnabled(ChunkSnapshot const& chunk, BlockPos& outPos);
     virtual bool findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) = 0;
-    [[nodiscard]] virtual char const* name() const                                               = 0;
+    [[nodiscard]] virtual char const* name() const = 0;
     virtual ~MCStructure();
 
     static bool blocksReady(LevelChunk& chunk);

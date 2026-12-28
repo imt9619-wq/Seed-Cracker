@@ -28,7 +28,7 @@ bool DesertTemple::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& ou
     for (int localX = 0; localX < 16; ++localX) {
         for (int localZ = 0; localZ < 16; ++localZ) {
             for (int y = yMin; y < yMax; ++y) {
-                if (!MCStructure::isBlockName(chunk.blockName(localX, y, localZ), "blue_terracotta")) {
+                if (!isBlockName(chunk.blockName(localX, y, localZ), "blue_terracotta")) {
                     continue;
                 }
 
@@ -41,7 +41,7 @@ bool DesertTemple::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& ou
                         continue;
                     }
                     ++orangeInside;
-                    if (MCStructure::isBlockName(chunk.blockName(ox, y, oz), "orange_terracotta")) {
+                    if (isBlockName(chunk.blockName(ox, y, oz), "orange_terracotta")) {
                         ++orangeMatched;
                     }
                 }

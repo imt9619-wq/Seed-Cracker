@@ -1,0 +1,17 @@
+//
+// Created by imt96 on 28/12/2026.
+//
+
+#pragma once
+#include "ui/Component.h"
+#include <atomic>
+
+class DebugCollapse : public Component{
+    friend ModUI;
+    friend class UiEventHandler;
+    std::atomic<int>* enqueueCount = nullptr;
+    std::atomic<int>* searchedCount = nullptr;
+public:
+    void render(FinderEventQueue* queue) override;
+};
+

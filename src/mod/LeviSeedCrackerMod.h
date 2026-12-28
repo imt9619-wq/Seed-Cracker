@@ -4,12 +4,12 @@
 
 namespace my_mod {
 
-class MyMod {
+class LeviSeedCrackerMod {
 
 public:
-    static MyMod& getInstance();
+    static LeviSeedCrackerMod& getInstance();
 
-    MyMod() : mSelf(*ll::mod::NativeMod::current()) {}
+    LeviSeedCrackerMod() : mSelf(*ll::mod::NativeMod::current()) {}
 
     [[nodiscard]] ll::mod::NativeMod& getSelf() const { return mSelf; }
 

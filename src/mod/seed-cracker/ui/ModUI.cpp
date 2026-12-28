@@ -63,7 +63,10 @@ LRESULT CALLBACK menuWndProc(HWND window, UINT message, WPARAM wParam, LPARAM lP
 }
 } // namespace
 
-bool ModUI::start(ll::io::Logger const& logger) {
+bool ModUI::start(ll::io::Logger const& logger, FinderEventQueue* finderEventQueue, UiEventQueue* uiEventQueue) {
+    uiEventQueue_ = uiEventQueue;
+    finderEventQueue_ = finderEventQueue;
+
     uiLogger = &logger;
     activeUi = this;
     setOverlayLog(&logLine);
@@ -97,7 +100,22 @@ bool ModUI::start(ll::io::Logger const& logger) {
     bool const present = present11 || present12;
     bool const present1 = present1_11 || present1_12;
     bool const resize = resize11 || resize12 || resize1_11 || resize1_12;
-    return (present || present1) && resize && (execute || present11);
+    if (!((present || present1) && resize && (execute || present11))){
+        return false;
+    }
+    return true;
+}
+
+void ModUI::drainUiEvents() {
+    if (uiEventQueue_ == nullptr) {
+        return;
+    }
+    UiEventHandler::Event ev;
+    while (uiEventQueue_->try_dequeue(ev)) {
+        if (ev) {
+            ev(*this);
+        }
+    }
 }
 
 void ModUI::stop() {
@@ -199,6 +217,7 @@ void ModUI::render(void* context, void* renderTarget) {
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
+    drainUiEvents();
     if (visible_) {
         drawMenu();
     }
@@ -217,10 +236,10 @@ bool ModUI::graphicsReady() const {
 void ModUI::drawMenu() {
     ImGui::SetNextWindowSize(ImVec2(280.0f, 140.0f), ImGuiCond_FirstUseEver);
     ImGui::Begin("Seed Cracker");
-    ImGui::Text("Overlay is running.");
-    ImGui::Text("Press Insert to hide this menu.");
+    menu_component_.render(finderEventQueue_);
     ImGui::End();
 }
+
 
 void ModUI::installInput(void* window) {
     previousWndProc_ = reinterpret_cast<void*>(SetWindowLongPtrW(

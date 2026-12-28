@@ -15,6 +15,7 @@ option_end()
 add_requires("levilamina", {configs = {target_type = get_config("target_type")}})
 add_requires("imgui", {configs = {win32 = true, dx11 = true}})
 
+add_requires("readerwriterqueue")
 add_requires("levibuildscript")
 
 if not has_config("vs_runtime") then
@@ -43,7 +44,7 @@ target("Levi-Seed-Cracker") -- Change this to your mod name.
         )
         set_toolchains("clang-cl")
     end
-    add_packages("levilamina", "imgui")
+    add_packages("levilamina", "imgui", "readerwriterqueue")
     add_syslinks("d3d11", "d3d12", "dxgi", "dxguid", "d3dcompiler", "user32", "ole32")
     add_includedirs("src/mod/seed-cracker")
     set_kind("shared")

@@ -38,15 +38,6 @@ bool isCover(ChunkSnapshot const& chunk, int y) {
         || name.find("ore") != std::string::npos;
 }
 
-StructureMatching treasurePattern() {
-    StructureMatching match;
-    match.origin = BlockPos{kTreasureLocal, 0, kTreasureLocal};
-    match.fixedDir = true;
-    match.toMatch = {
-        {BlockPos{kTreasureLocal, 0, kTreasureLocal}, "chest"},
-    };
-    return match;
-}
 } // namespace
 
 bool BuriedTreasure::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
@@ -54,25 +45,19 @@ bool BuriedTreasure::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& 
         return false;
     }
 
-    StructureMatching match = treasurePattern();
-    while (match.tryGetMatch(chunk, outPos)) {
+    for (int y = chunk.minY() + 1; y + 1 < chunk.maxY(); ++y) {
+        if (!chunk.isChest(kTreasureLocal, y, kTreasureLocal)) {
+            continue;
+        }
+        if (std::string const biome = chunk.biomeName(kTreasureLocal, y, kTreasureLocal); !isTreasureBiome(biome)) {
+            continue;
+        }
+        if (!isNaturalHolder(chunk.blockName(kTreasureLocal, y - 1, kTreasureLocal))
+            || !isCover(chunk, y + 1)) {
+            continue;
+            }
 
-        if (!chunk.isChest(kTreasureLocal, outPos.y, kTreasureLocal)) {
-            continue;
-        }
-
-        std::string const biome = chunk.biomeName(kTreasureLocal, outPos.y, kTreasureLocal);
-        if (!isTreasureBiome(biome)) {
-            continue;
-        }
-
-        if (outPos.y <= chunk.minY() || outPos.y + 1 >= chunk.maxY()) {
-            continue;
-        }
-        if (!isNaturalHolder(chunk.blockName(kTreasureLocal, outPos.y - 1, kTreasureLocal))
-            || !isCover(chunk, outPos.y + 1)) {
-            continue;
-        }
+        outPos = chunk.worldPos(kTreasureLocal, y, kTreasureLocal);
         return true;
     }
 

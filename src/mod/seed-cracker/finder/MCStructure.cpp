@@ -40,6 +40,13 @@ bool MCStructure::blocksReady(LevelChunk& chunk) {
     return true;
 }
 
+bool MCStructure::findStructureInChunkWhenEnabled(ChunkSnapshot const& chunk, BlockPos& outPos) {
+    if (disabled.load(std::memory_order_relaxed)) {
+        return false;
+    }
+    return findStructureInChunk(chunk, outPos);
+}
+
 short MCStructure::minY(ChunkLoadedEvent const& event) {
     return event.dimension().mHeightRange->mMin;
 }

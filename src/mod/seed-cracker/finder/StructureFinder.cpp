@@ -3,6 +3,13 @@
 //
 
 #include "StructureFinder.h"
+#include "structure/BuriedTreasure.h"
+#include "structure/DesertTemple.h"
+#include "structure/JungleTemple.h"
+#include "structure/Outpost.h"
+#include "structure/TrialChamber.h"
+#include "structure/WitchHut.h"
+#include "structure/Village.h"
 
 namespace {
 std::uint64_t chunkKey(ChunkPos const& pos, int dimension) {
@@ -16,42 +23,60 @@ StructureFinder::~StructureFinder() {
     shutdown();
 }
 
-void StructureFinder::startWorker() {
-    if (worker.joinable()) {
+void StructureFinder::startUiHandler() {
+    if (finderEventWorker.joinable()) {
         return;
     }
-    stopping = false;
-    worker = std::thread([this] { workerLoop(); });
+    finderEventWorker = std::thread([this] { uiHandlerLoop(); });
+}
+
+void StructureFinder::uiHandlerLoop() {
+    while (true) {
+        FinderEventHandler::Event ev;
+        finderEventQueue_->wait_dequeue(ev);
+        if (!ev) return;
+        ev(*this);
+    }
+}
+
+void StructureFinder::startWorker() {
+    if (chunkWorker.joinable()) {
+        return;
+    }
+    chunkWorker = std::thread([this] { workerLoop(); });
 }
 
 void StructureFinder::workerLoop() {
     while (true) {
-        ChunkSnapshot snapshot;
-        {
-            std::unique_lock lock(mutex);
-            cv.wait(lock, [this] { return stopping || !jobs.empty(); });
-            if (stopping && jobs.empty()) {
-                return;
-            }
-            snapshot = std::move(jobs.front());
-            jobs.pop_front();
+        std::optional<ChunkSnapshot> snapshot;
+        chunkQueue.wait_dequeue(snapshot);
+        if (!snapshot.has_value()) {
+            return;
         }
-        scanSnapshot(snapshot);
+        scanSnapshot(*snapshot);
+        chunksInQueue.fetch_sub(1, std::memory_order_relaxed);
     }
 }
 
 void StructureFinder::scanSnapshot(ChunkSnapshot const& snapshot) {
-    for (MCStructure* finders[] =
-             {&outpost, &desertTemple, &jungleTemple, &witchHut, &buriedTreasure, &trialChamber, &village};
-         MCStructure* finder : finders) {
-        if (BlockPos found{}; finder->findStructureInChunk(snapshot, found)) {
-            std::lock_guard lock(mutex);
-            results.push_back(Match{finder->name(), found, snapshot.pos()});
+    std::shared_lock lock(rmu);
+    for (const auto& finder : finders) {
+        if (BlockPos found{}; finder->findStructureInChunkWhenEnabled(snapshot, found)) {
+            logger_->info(
+                "{} at {}, {}, {} (chunk {}, {})",
+                finder->name(),
+                found.x,
+                found.y,
+                found.z,
+                snapshot.pos().x,
+                snapshot.pos().z
+            );
+            uiEventQueue_->enqueue(UiEventHandler::handleNewFoundStructure(finder->name(), found.x, found.y, found.z));
         }
     }
 }
 
-void StructureFinder::inspectChunk(ChunkLoadedEvent& event, ll::io::Logger const& logger) {
+void StructureFinder::inspectChunk(ChunkLoadedEvent& event) {
     ChunkPos const pos = event.pos();
     int const dimension = event.dimension().getDimensionId();
     if (dimension != 0) {
@@ -60,9 +85,9 @@ void StructureFinder::inspectChunk(ChunkLoadedEvent& event, ll::io::Logger const
     if (!searched.insert(chunkKey(pos, dimension)).second) {
         return;
     }
-
+    searchedChunks.fetch_add(1, std::memory_order_relaxed);
     if (!MCStructure::heightRangeOk(event)) {
-        logger.warn(
+        logger_->warn(
             "skip chunk {}, {}: bad height range {}..{}",
             pos.x,
             pos.z,
@@ -72,42 +97,51 @@ void StructureFinder::inspectChunk(ChunkLoadedEvent& event, ll::io::Logger const
         return;
     }
 
-    startWorker();
-    {
-        ChunkSnapshot   snapshot = ChunkSnapshot::capture(event);
-        std::lock_guard lock(mutex);
-        jobs.push_back(std::move(snapshot));
-    }
-    cv.notify_one();
-}
-
-void StructureFinder::flushResults(ll::io::Logger const& logger) {
-    std::deque<Match> ready;
-    {
-        std::lock_guard lock(mutex);
-        ready.swap(results);
-    }
-
-    for (const auto& [name, pos, chunk] : ready) {
-        logger.info(
-            "{} at {}, {}, {} (chunk {}, {})",
-            name,
-            pos.x,
-            pos.y,
-            pos.z,
-            chunk.x,
-            chunk.z
-        );
-    }
+    chunkQueue.enqueue(ChunkSnapshot::capture(event));
+    chunksInQueue.fetch_add(1, std::memory_order_relaxed);
+    logger_->debug("enqueued chunk {}, {} (enqueued: {}; searched: {})", pos.x, pos.z, chunksInQueue.load(), searched.size());
 }
 
 void StructureFinder::shutdown() {
+    if (chunkWorker.joinable()) {
+        chunkQueue.enqueue(std::nullopt);
+        chunkWorker.join();
+    }
+    if (finderEventWorker.joinable()) {
+        finderEventQueue_->enqueue(nullptr);
+        finderEventWorker.join();
+    }
+}
+
+void StructureFinder::start(ll::io::Logger* logger, FinderEventQueue* finderEventQueue, UiEventQueue* uiEventQueue) {
+    finderEventQueue_ = finderEventQueue;
+    logger_ = logger;
+    uiEventQueue_ = uiEventQueue;
+    uiEventQueue->enqueue(UiEventHandler::handleHookDebugInfo(&chunksInQueue, &searchedChunks));
     {
-        std::lock_guard lock(mutex);
-        stopping = true;
+        std::shared_lock lock(rmu);
+        for (const auto& finder: finders) {
+            uiEventQueue->enqueue(UiEventHandler::handleHookFinderDisabled(finder->name(), &finder->disabled));
+        }
     }
-    cv.notify_one();
-    if (worker.joinable()) {
-        worker.join();
+    startWorker();
+    startUiHandler();
+    started = true;
+}
+
+StructureFinder::StructureFinder(): chunkQueue(1023) {
+    registerStructureFinder(std::make_unique<Outpost>());
+    registerStructureFinder(std::make_unique<DesertTemple>());
+    registerStructureFinder(std::make_unique<JungleTemple>());
+    registerStructureFinder(std::make_unique<WitchHut>());
+    registerStructureFinder(std::make_unique<BuriedTreasure>());
+    registerStructureFinder(std::make_unique<TrialChamber>());
+    registerStructureFinder(std::make_unique<Village>());
+}
+
+void StructureFinder::registerStructureFinder(std::unique_ptr<MCStructure> s) {
+    if (started) {
+        return;
     }
+    finders.emplace_back(std::move(s));
 }
