@@ -1,6 +1,6 @@
 #include "TrialChamber.h"
 
-bool TrialChamber::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool TrialChamber::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (!chunk.isOverworld() || !chunk.heightRangeOk()) {
         return false;
     }

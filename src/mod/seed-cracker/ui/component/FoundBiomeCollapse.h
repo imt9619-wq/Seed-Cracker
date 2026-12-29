@@ -1,5 +1,5 @@
 //
-// Created by imt96 on 28/12/2026.
+// Created by imt96 on 29/12/2026.
 //
 
 #pragma once
@@ -7,10 +7,10 @@
 #include <vector>
 #include <tuple>
 
-class FoundStructureDropDown : public Component {
+class FoundBiomeCollapse : public Component {
     friend ModUI;
     friend class UiEventHandler;
-    std::vector<std::tuple<const char*, int, int, int>> foundStructures;
+    std::vector<std::tuple<const char*, int, int, int>> foundBiomes;
 public:
     void render(FinderEventQueue* queue) override;
 };

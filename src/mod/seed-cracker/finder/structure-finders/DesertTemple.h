@@ -6,6 +6,10 @@
 // terracotta around one blue terracotta block, with a stone pressure plate below.
 class DesertTemple : public MCStructure {
 public:
-    bool findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) override;
+    bool findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) override;
     char const* name() const override { return "DesertTemple"; }
+
+    std::variant<MC::JavaLCGType, MC::StructureType> seedSearchID() override {
+        return MC::StructureType::DesertTemple;
+    }
 };

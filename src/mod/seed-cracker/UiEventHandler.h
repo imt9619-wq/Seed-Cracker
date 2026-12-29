@@ -13,7 +13,8 @@ class UiEventHandler {
 public:
     using Event = std::function<void(ModUI&)>;
     static Event handleNewFoundStructure(char const* name, int x, int y, int z);
-    static Event handleHookDebugInfo(std::atomic<int>* enqueueCount, std::atomic<int>* searchedCount);
+    static Event handleNewFoundBiome(char const* name, int x, int y, int z);
+    static Event handleHookDebugInfo(std::atomic<int>* enqueueCount, std::atomic<int>* searchedCount, std::atomic<int>* cachedBiomesChunks);
     static Event handleHookFinderDisabled(char const* name, std::atomic<bool>* enabled);
 };
 

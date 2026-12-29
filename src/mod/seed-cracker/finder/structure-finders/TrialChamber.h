@@ -8,7 +8,7 @@ class TrialChamber : public MCStructure {
     const StructureMatching hallwayPattern;
     const StructureMatching columnPattern;
 public:
-    bool findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) override;
+    bool findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) override;
     [[nodiscard]] char const* name() const override { return "TrialChamber"; }
     TrialChamber() : hallwayPattern{
         {
@@ -41,4 +41,7 @@ public:
         },
         BlockPos{8, -6, 6}, 0, 2
     }{}
+    std::variant<MC::JavaLCGType, MC::StructureType> seedSearchID() override {
+        return MC::JavaLCGType::TrialChamber;
+    }
 };

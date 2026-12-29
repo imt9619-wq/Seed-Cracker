@@ -2,7 +2,7 @@
 
 #include "FinderEventHandler.h"
 #include "UiEventHandler.h"
-#include "component/MenuComponent.h"
+#include "component/Menu.h"
 
 
 namespace ll::io {
@@ -20,7 +20,7 @@ class ModUI {
     FinderEventQueue* finderEventQueue_ = nullptr;
     UiEventQueue* uiEventQueue_ = nullptr;
 
-    MenuComponent menu_component_;
+    Menu menu_component_;
     void* context_ = nullptr;
     void* window_ = nullptr;
     void* previousWndProc_ = nullptr;

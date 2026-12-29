@@ -3,13 +3,13 @@
 //
 
 #include "StructureFinder.h"
-#include "structure/BuriedTreasure.h"
-#include "structure/DesertTemple.h"
-#include "structure/JungleTemple.h"
-#include "structure/Outpost.h"
-#include "structure/TrialChamber.h"
-#include "structure/WitchHut.h"
-#include "structure/Village.h"
+#include "structure-finders/BuriedTreasure.h"
+#include "structure-finders/DesertTemple.h"
+#include "structure-finders/JungleTemple.h"
+#include "structure-finders/Outpost.h"
+#include "structure-finders/TrialChamber.h"
+#include "structure-finders/Village.h"
+#include "structure-finders/WitchHut.h"
 
 namespace {
 std::uint64_t chunkKey(ChunkPos const& pos, int dimension) {
@@ -39,17 +39,19 @@ void StructureFinder::uiHandlerLoop() {
     }
 }
 
-void StructureFinder::startWorker() {
-    if (chunkWorker.joinable()) {
-        return;
+void StructureFinder::startWorkers() {
+    if (!structureWorker.joinable()) {
+        structureWorker = std::thread([this] { structureWorkerLoop(); });
     }
-    chunkWorker = std::thread([this] { workerLoop(); });
+    if (!biomeWorker.joinable()) {
+        biomeWorker = std::thread([this] { biomeWorkerLoop(); });
+    }
 }
 
-void StructureFinder::workerLoop() {
+void StructureFinder::structureWorkerLoop() {
     while (true) {
         std::optional<ChunkSnapshot> snapshot;
-        chunkQueue.wait_dequeue(snapshot);
+        structureQueue.wait_dequeue(snapshot);
         if (!snapshot.has_value()) {
             return;
         }
@@ -58,12 +60,108 @@ void StructureFinder::workerLoop() {
     }
 }
 
+void StructureFinder::biomeWorkerLoop() {
+    while (true) {
+        std::optional<BiomeSnapshot> snapshot;
+        biomeQueue.wait_dequeue(snapshot);
+        if (!snapshot.has_value()) {
+            return;
+        }
+        scanBiome(*snapshot);
+        cachedBiomeChunks.store(static_cast<int>(cachedBiomes.size()));
+    }
+}
+
+bool StructureFinder::trySampleChunkBiome(ChunkPos const& cpos, std::tuple<MC::BiomeType, int> const& btNy) {
+    int const x = (cpos.x << 4) + 8;
+    int const z = (cpos.z << 4) + 8;
+    auto const [bt, biomeY] = btNy;
+
+    for (int cx = -1; cx <= 1; ++cx) {
+        for (int cz = -1; cz <= 1; ++cz) {
+            if (cx == 0 && cz == 0) {
+                continue;
+            }
+            auto const it = cachedBiomes.find(cpos.add({cx, cz}));
+            if (it == cachedBiomes.end()) {
+                return false;
+            }
+            if (std::get<0>(it->second) != bt) {
+                return false;
+            }
+        }
+    }
+
+    for (auto const& [pos, biome] : foundBiomesSample) {
+        if (biome == bt && std::abs(pos.x - x) < 512 && std::abs(pos.z - z) < 512) {
+            return false;
+        }
+    }
+
+    foundBiomesSample.emplace_back(MC::BlockPos{x, biomeY, z}, bt);
+    uiEventQueue_->enqueue(UiEventHandler::handleNewFoundBiome(MC::BiomeTypeFromName.nameOf(bt).c_str(), x, biomeY, z));
+    logger_->info(
+                "Found Biome {} at {}, {}, {} (chunk {}, {})",
+                MC::BiomeTypeFromName.nameOf(bt),
+                x,
+                biomeY,
+                z,
+                cpos.x,
+                cpos.z
+            );
+    return true;
+}
+
+void StructureFinder::scanBiome(BiomeSnapshot const& snapshot) {
+    std::optional<MC::BiomeType> biomeOfChunk;
+    int biomeY = 0;
+
+    for (int localX = 0; localX < 16; ++localX) {
+        for (int localZ = 0; localZ < 16; ++localZ) {
+            auto const found = MC::BiomeTypeFromName.find(snapshot.surfaceBiome(localX, localZ));
+            if (found == MC::BiomeTypeFromName.end()) {
+                return;
+            }
+            if (biomeOfChunk && *biomeOfChunk != found->second) {
+                return;
+            }
+            biomeOfChunk = found->second;
+            biomeY = snapshot.surfaceY(localX, localZ);
+        }
+    }
+
+    if (!biomeOfChunk) {
+        return;
+    }
+
+    cachedBiomes.insert_or_assign(snapshot.pos(), std::tuple{*biomeOfChunk, biomeY});
+
+    for (int cx = -1; cx <= 1; ++cx) {
+        for (int cz = -1; cz <= 1; ++cz) {
+            auto const it = cachedBiomes.find(snapshot.pos().add({cx, cz}));
+            if (it != cachedBiomes.end()) {
+                trySampleChunkBiome(it->first, it->second);
+            }
+        }
+    }
+
+    for (auto const& [pos, sampleBiome] : foundBiomesSample) {
+        std::erase_if(cachedBiomes, [sampleBiome, pos](auto const& entry) {
+            auto const& [cp, btNy] = entry;
+            int const cx = (cp.x << 4) + 8;
+            int const cz = (cp.z << 4) + 8;
+            return std::get<0>(btNy) == sampleBiome
+                && std::abs(cx - pos.x) < 512
+                && std::abs(cz - pos.z) < 512;
+        });
+    }
+}
+
 void StructureFinder::scanSnapshot(ChunkSnapshot const& snapshot) {
-    std::shared_lock lock(rmu);
     for (const auto& finder : finders) {
-        if (BlockPos found{}; finder->findStructureInChunkWhenEnabled(snapshot, found)) {
+        if (MC::BlockPos found{}; finder->findStructureInChunkWhenEnabled(snapshot, found)) {
             logger_->info(
-                "{} at {}, {}, {} (chunk {}, {})",
+                "Found Structure {} at {}, {}, {} (chunk {}, {})",
                 finder->name(),
                 found.x,
                 found.y,
@@ -72,6 +170,12 @@ void StructureFinder::scanSnapshot(ChunkSnapshot const& snapshot) {
                 snapshot.pos().z
             );
             uiEventQueue_->enqueue(UiEventHandler::handleNewFoundStructure(finder->name(), found.x, found.y, found.z));
+            auto foundType = finder->seedSearchID();
+            if (auto* l32 = std::get_if<MC::StructureType>(&foundType)) {
+                foundL32Sample.emplace_back(*l32, found, finder->seedSearchChunkWithin());
+            }else if (auto* jLcg = std::get_if<MC::JavaLCGType>(&foundType)) {
+                foundJavaLCGSample.emplace_back(*jLcg, found, finder->seedSearchChunkWithin());
+            }
         }
     }
 }
@@ -97,15 +201,20 @@ void StructureFinder::inspectChunk(ChunkLoadedEvent& event) {
         return;
     }
 
-    chunkQueue.enqueue(ChunkSnapshot::capture(event));
+    structureQueue.enqueue(ChunkSnapshot::capture(event));
+    biomeQueue.enqueue(BiomeSnapshot::capture(event));
     chunksInQueue.fetch_add(1, std::memory_order_relaxed);
     logger_->debug("enqueued chunk {}, {} (enqueued: {}; searched: {})", pos.x, pos.z, chunksInQueue.load(), searched.size());
 }
 
 void StructureFinder::shutdown() {
-    if (chunkWorker.joinable()) {
-        chunkQueue.enqueue(std::nullopt);
-        chunkWorker.join();
+    if (structureWorker.joinable()) {
+        structureQueue.enqueue(std::nullopt);
+        structureWorker.join();
+    }
+    if (biomeWorker.joinable()) {
+        biomeQueue.enqueue(std::nullopt);
+        biomeWorker.join();
     }
     if (finderEventWorker.joinable()) {
         finderEventQueue_->enqueue(nullptr);
@@ -114,22 +223,22 @@ void StructureFinder::shutdown() {
 }
 
 void StructureFinder::start(ll::io::Logger* logger, FinderEventQueue* finderEventQueue, UiEventQueue* uiEventQueue) {
+    if (started) {
+        logger->error("Trying to start a started StructureFinder.");
+    }
     finderEventQueue_ = finderEventQueue;
     logger_ = logger;
     uiEventQueue_ = uiEventQueue;
-    uiEventQueue->enqueue(UiEventHandler::handleHookDebugInfo(&chunksInQueue, &searchedChunks));
-    {
-        std::shared_lock lock(rmu);
-        for (const auto& finder: finders) {
-            uiEventQueue->enqueue(UiEventHandler::handleHookFinderDisabled(finder->name(), &finder->disabled));
-        }
+    uiEventQueue->enqueue(UiEventHandler::handleHookDebugInfo(&chunksInQueue, &searchedChunks, &cachedBiomeChunks));
+    for (const auto& finder: finders) {
+        uiEventQueue->enqueue(UiEventHandler::handleHookFinderDisabled(finder->name(), &finder->disabled));
     }
-    startWorker();
+    startWorkers();
     startUiHandler();
     started = true;
 }
 
-StructureFinder::StructureFinder(): chunkQueue(1023) {
+StructureFinder::StructureFinder(): structureQueue(1023), biomeQueue(1023) {
     registerStructureFinder(std::make_unique<Outpost>());
     registerStructureFinder(std::make_unique<DesertTemple>());
     registerStructureFinder(std::make_unique<JungleTemple>());

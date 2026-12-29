@@ -5,15 +5,17 @@
 #pragma once
 #include "DebugCollapse.h"
 #include "FinderCollapse.h"
-#include "FoundStructureDropDown.h"
+#include "FoundBiomeCollapse.h"
+#include "FoundStructureCollapse.h"
 #include "ui/Component.h"
 
-class MenuComponent: public Component {
+class Menu: public Component {
     friend ModUI;
     friend class UiEventHandler;
-    FoundStructureDropDown foundDropDown_;
+    FoundStructureCollapse foundStructures_;
     FinderCollapse configCollapse_;
     DebugCollapse debugCollapse_;
+    FoundBiomeCollapse foundBiomes_;
 public:
     void render(FinderEventQueue* queue) override;
 };

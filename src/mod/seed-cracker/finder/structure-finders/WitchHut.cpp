@@ -19,7 +19,7 @@ bool isSwampBiome(std::string const& biome) {
 
 } // namespace
 
-bool WitchHut::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool WitchHut::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (!chunk.isOverworld() || !chunk.heightRangeOk()) {
         return false;
     }

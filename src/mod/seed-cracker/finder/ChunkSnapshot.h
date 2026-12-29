@@ -26,6 +26,7 @@ public:
     [[nodiscard]] bool isLever(int localX, int y, int localZ) const;
     [[nodiscard]] std::string biomeName(int localX, int y, int localZ) const;
     [[nodiscard]] BlockPos worldPos(int localX, int y, int localZ) const;
+    [[nodiscard]] static int biomeKey(int localX, int y, int localZ);
 
 private:
     struct Cell {
@@ -38,7 +39,6 @@ private:
     static constexpr std::uint8_t kLever = 4;
 
     [[nodiscard]] int index(int localX, int y, int localZ) const;
-    [[nodiscard]] static int biomeKey(int localX, int y, int localZ);
 
     ChunkPos mPos{};
     int      mDimension = 0;

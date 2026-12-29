@@ -40,7 +40,7 @@ bool isCover(ChunkSnapshot const& chunk, int y) {
 
 } // namespace
 
-bool BuriedTreasure::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool BuriedTreasure::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (!chunk.isOverworld() || !chunk.heightRangeOk()) {
         return false;
     }

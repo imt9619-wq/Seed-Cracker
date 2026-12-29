@@ -4,7 +4,7 @@
 
 #include "Village.h"
 
-bool Village::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool Village::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     return villagePattern.tryGetMatch(chunk, outPos);
 }
 

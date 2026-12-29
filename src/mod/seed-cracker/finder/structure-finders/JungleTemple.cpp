@@ -18,7 +18,7 @@ StructureMatching templePattern() {
 }
 } // namespace
 
-bool JungleTemple::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool JungleTemple::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (!chunk.isOverworld() || !chunk.heightRangeOk()) {
         return false;
     }

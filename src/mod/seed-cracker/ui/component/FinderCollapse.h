@@ -4,13 +4,14 @@
 
 #pragma once
 #include "ui/Component.h"
-#include <map>
+#include <vector>
+#include <tuple>
 #include <atomic>
 
 class FinderCollapse : public Component{
     friend ModUI;
     friend class UiEventHandler;
-    std::map<char const*, std::atomic<bool>*> finders;
+    std::vector<std::tuple<char const*, std::atomic<bool>*>> finders;
 public:
     void render(FinderEventQueue* queue) override;
 };

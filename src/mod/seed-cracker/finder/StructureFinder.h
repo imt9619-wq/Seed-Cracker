@@ -3,6 +3,7 @@
 //
 
 #pragma once
+#include "BiomeSnapshot.h"
 #include "ChunkSnapshot.h"
 #include "FinderEventHandler.h"
 #include "MCStructure.h"
@@ -14,9 +15,9 @@
 #include "mc/world/level/dimension/Dimension.h"
 
 #include <atomic>
-#include <shared_mutex>
 #include <blockingconcurrentqueue.h>
 #include <optional>
+#include <unordered_map>
 #include <parallel_hashmap/phmap.h>
 #include <thread>
 
@@ -50,25 +51,35 @@ class StructureFinder {
 
     phmap::flat_hash_set<std::uint64_t> searched{4095};
 
+    std::vector<MC::Lower32BitSample> foundL32Sample;
+    std::vector<MC::JavaLCGSample> foundJavaLCGSample;
+    std::vector<MC::Upper32BitSample> foundBiomesSample;
+    std::unordered_map<ChunkPos, std::tuple<MC::BiomeType, int>> cachedBiomes;
+
     std::vector<std::unique_ptr<MCStructure>> finders;
 
     std::atomic<int> chunksInQueue{0};
+    std::atomic<int> cachedBiomeChunks{0};
     std::atomic<int> searchedChunks{0};
 
-    moodycamel::BlockingConcurrentQueue<std::optional<ChunkSnapshot>> chunkQueue;
-    std::thread               chunkWorker;
+    moodycamel::BlockingConcurrentQueue<std::optional<ChunkSnapshot>> structureQueue;
+    moodycamel::BlockingConcurrentQueue<std::optional<BiomeSnapshot>> biomeQueue;
+    std::thread               structureWorker;
+    std::thread               biomeWorker;
 
     FinderEventQueue* finderEventQueue_ = nullptr;
     UiEventQueue*     uiEventQueue_     = nullptr;
     std::thread       finderEventWorker;
-    std::shared_mutex rmu;
     bool started = false;
 
-    void startWorker();
-    void workerLoop();
+    void startWorkers();
+    void structureWorkerLoop();
+    void biomeWorkerLoop();
     void scanSnapshot(ChunkSnapshot const& snapshot);
+    void scanBiome(BiomeSnapshot const& snapshot);
     void startUiHandler();
     void uiHandlerLoop();
+    bool trySampleChunkBiome(ChunkPos const& cpos, std::tuple<MC::BiomeType, int> const& btNy);
     void registerStructureFinder(std::unique_ptr<MCStructure> s);
 public:
     StructureFinder();

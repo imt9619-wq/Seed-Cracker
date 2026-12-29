@@ -1,6 +1,6 @@
 #include "Outpost.h"
 
-bool Outpost::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool Outpost::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (!chunk.isOverworld() || !chunk.heightRangeOk()) {
         return false;
     }
@@ -25,19 +25,19 @@ bool Outpost::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos)
                 }
 
                 std::string const& name = chunk.blockName(localX, y, localZ);
-                if (MCStructure::isBlockName(name, "dark_oak_log") || MCStructure::isBlockName(name, "dark_oak_wood")) {
+                if (isBlockName(name, "dark_oak_log") || MCStructure::isBlockName(name, "dark_oak_wood")) {
                     ++darkOakLogs;
                     if (!haveAnchor) {
                         anchor = chunk.worldPos(localX, y, localZ);
                         haveAnchor = true;
                     }
-                } else if (MCStructure::isAnyBlockName(name, {"dark_oak_planks", "dark_oak_slab", "dark_oak_stairs"})) {
+                } else if (isAnyBlockName(name, {"dark_oak_planks", "dark_oak_slab", "dark_oak_stairs"})) {
                     ++darkOakPlanks;
-                } else if (MCStructure::isAnyBlockName(name, {"birch_planks", "birch_slab", "birch_stairs"})) {
+                } else if (isAnyBlockName(name, {"birch_planks", "birch_slab", "birch_stairs"})) {
                     ++birchPlanks;
-                } else if (MCStructure::isBlockName(name, "dark_oak_fence")) {
+                } else if (isBlockName(name, "dark_oak_fence")) {
                     ++darkOakFences;
-                } else if (MCStructure::isAnyBlockName(name, {"wall_banner", "standing_banner"})) {
+                } else if (isAnyBlockName(name, {"wall_banner", "standing_banner"})) {
                     ++banners;
                     anchor = chunk.worldPos(localX, y, localZ);
                     haveAnchor = true;

@@ -2,14 +2,14 @@
 // Created by imt96 on 28/12/2026.
 //
 
-#include "FoundStructureDropDown.h"
+#include "FoundStructureCollapse.h"
 
-#include <imgui.h>
 #include <format>
+#include <imgui.h>
 
-void FoundStructureDropDown::render(FinderEventQueue*) {
-    std::string const label = std::format("Found Structures ({})###found", foundStructures.size());
-    if (ImGui::CollapsingHeader(label.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+void FoundStructureCollapse::render(FinderEventQueue*) {
+    std::string const label = std::format("Found Structures ({})###structure", foundStructures.size());
+    if (ImGui::CollapsingHeader(label.c_str())) {
         for (auto const& [name, x, y, z] : foundStructures) {
             ImGui::Selectable(std::format("{} ({}, {}, {})", name, x, y, z).c_str());
         }

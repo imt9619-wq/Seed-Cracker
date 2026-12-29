@@ -11,6 +11,7 @@ class DebugCollapse : public Component{
     friend class UiEventHandler;
     std::atomic<int>* enqueueCount = nullptr;
     std::atomic<int>* searchedCount = nullptr;
+    std::atomic<int>* cachedBiomesChunksCount = nullptr;
 public:
     void render(FinderEventQueue* queue) override;
 };

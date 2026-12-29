@@ -17,7 +17,7 @@ constexpr int kOrangeOffsets[][2] = {
 };
 } // namespace
 
-bool DesertTemple::findStructureInChunk(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool DesertTemple::findStructureInChunk(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (!chunk.isOverworld() || !chunk.heightRangeOk()) {
         return false;
     }

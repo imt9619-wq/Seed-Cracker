@@ -40,7 +40,7 @@ bool MCStructure::blocksReady(LevelChunk& chunk) {
     return true;
 }
 
-bool MCStructure::findStructureInChunkWhenEnabled(ChunkSnapshot const& chunk, BlockPos& outPos) {
+bool MCStructure::findStructureInChunkWhenEnabled(ChunkSnapshot const& chunk, MC::BlockPos& outPos) {
     if (disabled.load(std::memory_order_relaxed)) {
         return false;
     }
@@ -55,7 +55,7 @@ short MCStructure::maxY(ChunkLoadedEvent const& event) {
     return event.dimension().mHeightRange->mMax;
 }
 
-bool MCStructure::isBlockName(std::string_view typeName, std::string_view id) {
+bool MCStructure::isBlockName(const std::string_view typeName, const std::string_view id) {
     if (typeName == id) {
         return true;
     }
@@ -65,7 +65,7 @@ bool MCStructure::isBlockName(std::string_view typeName, std::string_view id) {
     return false;
 }
 
-bool MCStructure::isAnyBlockName(std::string_view typeName, std::initializer_list<std::string_view> ids) {
+bool MCStructure::isAnyBlockName(const std::string_view typeName, const std::initializer_list<std::string_view> ids) {
     for (const std::string_view id : ids) {
         if (isBlockName(typeName, id)) {
             return true;
@@ -74,9 +74,6 @@ bool MCStructure::isAnyBlockName(std::string_view typeName, std::initializer_lis
     return false;
 }
 
-
-
-namespace {
 bool nameMatches(std::string const& actual, std::string const& expected) {
     if (expected == "cauldron") {
         return actual.find("cauldron") != std::string::npos;
@@ -93,6 +90,7 @@ bool nameMatches(std::string const& actual, std::string const& expected) {
     return MCStructure::isBlockName(actual, expected);
 }
 
+namespace {
 void rotate(int& x, int& z, const int rotateCount) {
     int temp;
     switch (rotateCount) {
@@ -116,7 +114,7 @@ void rotate(int& x, int& z, const int rotateCount) {
 
 } // namespace
 
-bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos) const {
+bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, MC::BlockPos& outPos) const {
     if (!chunk.heightRangeOk() || toMatch.empty() || wiggleMax <= wiggleMin) {
         return false;
     }
@@ -135,7 +133,7 @@ bool StructureMatching::tryGetMatch(ChunkSnapshot const& chunk, BlockPos& outPos
                         continue;
                     }
 
-                    BlockPos const candidate = chunk.worldPos(originX, originY, originZ);
+                    const BlockPos candidate = chunk.worldPos(originX, originY, originZ);
                     bool matched = true;
                     for (const auto& [offset, name] : toMatch) {
                         int x = offset.x + wiggleX;
