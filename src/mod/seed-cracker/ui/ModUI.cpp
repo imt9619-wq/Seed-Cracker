@@ -63,9 +63,9 @@ LRESULT CALLBACK menuWndProc(HWND window, UINT message, WPARAM wParam, LPARAM lP
 }
 } // namespace
 
-bool ModUI::start(ll::io::Logger const& logger, FinderEventQueue* finderEventQueue, UiEventQueue* uiEventQueue) {
-    uiEventQueue_ = uiEventQueue;
+bool ModUI::start(ll::io::Logger const& logger, CrackerEventQueue* finderEventQueue, UiEventQueue* uiEventQueue) {
     finderEventQueue_ = finderEventQueue;
+    uiEventQueue_ = uiEventQueue;
 
     uiLogger = &logger;
     activeUi = this;
@@ -127,6 +127,16 @@ void ModUI::stop() {
     shutdownGraphics();
     SwapChainHook::instance().shutdown();
     resetSwapChainHooks();
+    menu_component_.configCollapse_.finders.clear();
+    menu_component_.foundStructures_.foundStructures.clear();
+    menu_component_.foundBiomes_.foundBiomes.clear();
+    menu_component_.uiLog_.logs_.clear();
+    menu_component_.debugCollapse_.structureEnqueueCount = nullptr;
+    menu_component_.debugCollapse_.biomeEnqueueCount = nullptr;
+    menu_component_.debugCollapse_.searchedCount = nullptr;
+    menu_component_.debugCollapse_.cachedBiomesChunksCount = nullptr;
+    finderEventQueue_ = nullptr;
+    uiEventQueue_ = nullptr;
     activeUi = nullptr;
     uiLogger = nullptr;
 }
@@ -303,4 +313,10 @@ void ModUI::removeInput() {
         SetWindowLongPtrW(static_cast<HWND>(window_), GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(previousWndProc_));
     }
     previousWndProc_ = nullptr;
+}
+
+void ModUI::sendToUi(const UiEventHandler::Event& event) const {
+    if (uiEventQueue_ != nullptr) {
+        uiEventQueue_->enqueue(event);
+    }
 }

@@ -3,13 +3,13 @@
 //
 
 #pragma once
-#include "FinderEventHandler.h"
+#include "CrackerEventHandler.h"
 
 class ModUI;
 
 class Component {
 public:
     virtual ~Component() = default;
-    virtual void render(FinderEventQueue* queue) = 0;
+    virtual void render(CrackerEventQueue* queue) = 0;
 };
 

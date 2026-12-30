@@ -13,6 +13,6 @@ class FinderCollapse : public Component{
     friend class UiEventHandler;
     std::vector<std::tuple<char const*, std::atomic<bool>*>> finders;
 public:
-    void render(FinderEventQueue* queue) override;
+    void render(CrackerEventQueue* queue) override;
 };
 

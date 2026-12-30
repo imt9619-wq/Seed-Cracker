@@ -7,7 +7,7 @@
 #include <format>
 #include <imgui.h>
 
-void FoundStructureCollapse::render(FinderEventQueue*) {
+void FoundStructureCollapse::render(CrackerEventQueue*) {
     std::string const label = std::format("Found Structures ({})###structure", foundStructures.size());
     if (ImGui::CollapsingHeader(label.c_str())) {
         for (auto const& [name, x, y, z] : foundStructures) {

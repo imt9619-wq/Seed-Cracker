@@ -7,6 +7,7 @@
 #include "FinderCollapse.h"
 #include "FoundBiomeCollapse.h"
 #include "FoundStructureCollapse.h"
+#include "UiLog.h"
 #include "ui/Component.h"
 
 class Menu: public Component {
@@ -16,6 +17,7 @@ class Menu: public Component {
     FinderCollapse configCollapse_;
     DebugCollapse debugCollapse_;
     FoundBiomeCollapse foundBiomes_;
+    UiLog uiLog_;
 public:
-    void render(FinderEventQueue* queue) override;
+    void render(CrackerEventQueue* queue) override;
 };

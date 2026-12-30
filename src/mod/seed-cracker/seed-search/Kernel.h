@@ -21,7 +21,7 @@ protected:
     cl::Buffer newBuf(size_t size, void* data, cl_mem_flags flags = CL_MEM_READ_ONLY) const;
     void writeBuf(const cl::Buffer& buffer, size_t size, const void* data) const;
     void readBuf(const cl::Buffer& buffer, size_t size, void* data) const;
-    cl::Kernel makeKernel(const std::string& kernelName) const;
+    [[nodiscard]] cl::Kernel makeKernel(const std::string& kernelName) const;
     void enqueueKernel(const cl::Kernel& kernel, size_t work_size) const;
 public:
     virtual ~Kernel() = default;

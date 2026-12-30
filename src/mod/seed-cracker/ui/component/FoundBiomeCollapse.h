@@ -4,14 +4,15 @@
 
 #pragma once
 #include "ui/Component.h"
+#include <string>
 #include <vector>
 #include <tuple>
 
 class FoundBiomeCollapse : public Component {
     friend ModUI;
     friend class UiEventHandler;
-    std::vector<std::tuple<const char*, int, int, int>> foundBiomes;
+    std::vector<std::tuple<std::string, int, int, int>> foundBiomes;
 public:
-    void render(FinderEventQueue* queue) override;
+    void render(CrackerEventQueue* queue) override;
 };
 

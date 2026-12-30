@@ -44,4 +44,5 @@ public:
     std::variant<MC::JavaLCGType, MC::StructureType> seedSearchID() override {
         return MC::JavaLCGType::TrialChamber;
     }
+    int seedSearchChunkWithin() override { return 1; }
 };

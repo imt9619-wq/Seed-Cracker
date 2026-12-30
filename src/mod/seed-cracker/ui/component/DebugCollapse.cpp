@@ -6,13 +6,15 @@
 
 #include <imgui.h>
 
-void DebugCollapse::render(FinderEventQueue*) {
+void DebugCollapse::render(CrackerEventQueue*) {
     if (ImGui::CollapsingHeader("Debug") &&
         searchedCount != nullptr &&
-        enqueueCount != nullptr && 
+        structureEnqueueCount != nullptr &&
+        biomeEnqueueCount != nullptr &&
         cachedBiomesChunksCount != nullptr) {
         ImGui::Text("Searched chunks: %d", searchedCount->load());
-        ImGui::Text("Current enqueued chunks: %d", enqueueCount->load());
+        ImGui::Text("Current enqueued structure chunks: %d", structureEnqueueCount->load());
+        ImGui::Text("Current enqueued biome chunks: %d", biomeEnqueueCount->load());
         ImGui::Text("Current cached chunks for biome finder: %d", cachedBiomesChunksCount->load());
     }
 }

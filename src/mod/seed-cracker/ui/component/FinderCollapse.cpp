@@ -7,7 +7,7 @@
 #include <format>
 #include <imgui.h>
 
-void FinderCollapse::render(FinderEventQueue*) {
+void FinderCollapse::render(CrackerEventQueue*) {
     if (ImGui::CollapsingHeader(std::format("Finder ({})", finders.size()).c_str())) {
         for (auto& [finder, disable] : finders) {
             bool newEnabled = !disable->load();

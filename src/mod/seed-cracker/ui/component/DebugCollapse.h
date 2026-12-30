@@ -9,10 +9,11 @@
 class DebugCollapse : public Component{
     friend ModUI;
     friend class UiEventHandler;
-    std::atomic<int>* enqueueCount = nullptr;
+    std::atomic<int>* structureEnqueueCount = nullptr;
+    std::atomic<int>* biomeEnqueueCount = nullptr;
     std::atomic<int>* searchedCount = nullptr;
     std::atomic<int>* cachedBiomesChunksCount = nullptr;
 public:
-    void render(FinderEventQueue* queue) override;
+    void render(CrackerEventQueue* queue) override;
 };
 

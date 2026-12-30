@@ -10,6 +10,7 @@
 #include <tuple>
 #include <string>
 #include <unordered_map>
+#include <initializer_list>
 #include "mc/world/level/BlockPos.h"
 
 namespace MC {
@@ -278,36 +279,56 @@ enum class BiomeType : int32_t {
     dappled_forest = 188
 };
 
-// Looks up both ways: a biome name gives its BiomeType, and a BiomeType gives
+// Looks up both ways: a name gives its enum value, and an enum value gives
 // the first name listed for it.
-class BiomeNameBimap {
+template<typename Enum>
+class NameBimap {
 public:
-    using Entry = std::pair<std::string, BiomeType>;
+    using Entry = std::pair<std::string, Enum>;
 
-    BiomeNameBimap(std::initializer_list<Entry> entries) {
+    NameBimap(std::initializer_list<Entry> entries) {
         for (auto const& [name, type] : entries) {
             fromName_.emplace(name, type);
             fromType_.emplace(type, name);
         }
     }
 
-    [[nodiscard]] std::unordered_map<std::string, BiomeType>::const_iterator find(std::string const& name) const {
+    [[nodiscard]] typename std::unordered_map<std::string, Enum>::const_iterator find(std::string const& name) const {
         return fromName_.find(name);
     }
 
-    [[nodiscard]] std::unordered_map<std::string, BiomeType>::const_iterator end() const {
+    [[nodiscard]] typename std::unordered_map<std::string, Enum>::const_iterator end() const {
         return fromName_.end();
     }
 
-    [[nodiscard]] std::string const& nameOf(BiomeType type) const {
+    [[nodiscard]] std::string const& nameOf(Enum type) const {
         static std::string const unknown = "unknown";
         auto const it = fromType_.find(type);
         return it == fromType_.end() ? unknown : it->second;
     }
 
 private:
-    std::unordered_map<std::string, BiomeType> fromName_;
-    std::unordered_map<BiomeType, std::string> fromType_;
+    std::unordered_map<std::string, Enum> fromName_;
+    std::unordered_map<Enum, std::string> fromType_;
+};
+
+using BiomeNameBimap = NameBimap<BiomeType>;
+using StructureNameBimap = NameBimap<StructureType>;
+using JavaLCGNameBimap = NameBimap<JavaLCGType>;
+
+inline const StructureNameBimap StructureTypeFromName{
+    {"Village", StructureType::Village},
+    {"Outpost", StructureType::Outpost},
+    {"DesertTemple", StructureType::DesertTemple},
+    {"JungleTemple", StructureType::JungleTemple},
+    {"WitchHut", StructureType::WitchHut},
+    {"BuriedTreasure", StructureType::BuriedTreasure}
+};
+
+inline const JavaLCGNameBimap JavaLCGTypeFromName{
+    {"TrialChamber", JavaLCGType::TrialChamber},
+    {"TrailRuins", JavaLCGType::TrailRuins},
+    {"AbandonedCamp", JavaLCGType::AbandonedCamp}
 };
 
 inline const BiomeNameBimap BiomeTypeFromName{

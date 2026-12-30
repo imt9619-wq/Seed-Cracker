@@ -4,14 +4,15 @@
 
 #pragma once
 #include "ui/Component.h"
+#include <string>
 #include <vector>
 #include <tuple>
 
 class FoundStructureCollapse : public Component {
     friend ModUI;
     friend class UiEventHandler;
-    std::vector<std::tuple<const char*, int, int, int>> foundStructures;
+    std::vector<std::tuple<std::string, int, int, int>> foundStructures;
 public:
-    void render(FinderEventQueue* queue) override;
+    void render(CrackerEventQueue* queue) override;
 };
 

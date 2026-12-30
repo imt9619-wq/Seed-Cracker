@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FinderEventHandler.h"
+#include "CrackerEventHandler.h"
 #include "UiEventHandler.h"
 #include "component/Menu.h"
 
@@ -17,7 +17,7 @@ class ModUI {
     void confineCursor(bool confine) const;
     void drainUiEvents();
 
-    FinderEventQueue* finderEventQueue_ = nullptr;
+    CrackerEventQueue* finderEventQueue_ = nullptr;
     UiEventQueue* uiEventQueue_ = nullptr;
 
     Menu menu_component_;
@@ -28,9 +28,11 @@ class ModUI {
     bool visible_ = true;
     bool cursorShown_ = false;
 public:
-    bool start(ll::io::Logger const& logger, FinderEventQueue* finderEventQueue, UiEventQueue* uiEventQueue);
+    ModUI() = default;
+    bool start(ll::io::Logger const& logger, CrackerEventQueue* finderEventQueue, UiEventQueue* uiEventQueue);
     void stop();
 
+    void sendToUi(const UiEventHandler::Event& event) const;
     bool initialize(void* window, void* device, void* context);
     void shutdownGraphics();
     void invalidateDeviceObjects() const;

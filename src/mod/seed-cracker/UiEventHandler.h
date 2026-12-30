@@ -1,10 +1,19 @@
 #pragma once
 
+#include <atomic>
 #include <blockingconcurrentqueue.h>
+#include <string>
 
 #include <functional>
 
 class ModUI;
+
+enum class UiLogLevel {
+    Debug = 0,
+    Info = 1,
+    Warn = 2,
+    Error = 3
+};
 
 // Each event is a static method that returns a lambda taking ModUI&.
 // Define those methods in UiEventHandler.cpp so the lambda can use
@@ -12,10 +21,17 @@ class ModUI;
 class UiEventHandler {
 public:
     using Event = std::function<void(ModUI&)>;
-    static Event handleNewFoundStructure(char const* name, int x, int y, int z);
-    static Event handleNewFoundBiome(char const* name, int x, int y, int z);
-    static Event handleHookDebugInfo(std::atomic<int>* enqueueCount, std::atomic<int>* searchedCount, std::atomic<int>* cachedBiomesChunks);
+    static Event handleNewFoundStructure(std::string name, int x, int y, int z);
+    static Event handleNewFoundBiome(std::string name, int x, int y, int z);
+    static Event handleHookDebugInfo(
+        std::atomic<int>* structureEnqueueCount,
+        std::atomic<int>* biomeEnqueueCount,
+        std::atomic<int>* searchedCount,
+        std::atomic<int>* cachedBiomesChunks
+    );
     static Event handleHookFinderDisabled(char const* name, std::atomic<bool>* enabled);
+    static Event handleLogging(std::string log, UiLogLevel lvl = UiLogLevel::Info);
+
 };
 
 using UiEventQueue = moodycamel::BlockingConcurrentQueue<UiEventHandler::Event>;

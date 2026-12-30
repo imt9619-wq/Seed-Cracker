@@ -5,7 +5,7 @@
 #include "FoundBiomeCollapse.h"
 #include <imgui.h>
 
-void FoundBiomeCollapse::render(FinderEventQueue*) {
+void FoundBiomeCollapse::render(CrackerEventQueue*) {
     std::string const label = std::format("Found Biomes ({})###biome", foundBiomes.size());
     if (ImGui::CollapsingHeader(label.c_str())) {
         for (auto const& [name, x, y, z] : foundBiomes) {
