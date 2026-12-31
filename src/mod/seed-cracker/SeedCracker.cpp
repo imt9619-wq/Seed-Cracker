@@ -100,21 +100,20 @@ void SeedCracker::handleStructureFound(StructureFound const& found) const {
 }
 
 void SeedCracker::handleBiomeFound(BiomeFound const& found) const {
-    auto const& [pos, biome] = found;
     ui.sendToUi(UiEventHandler::handleNewFoundBiome(
-        MC::BiomeTypeFromName.nameOf(biome),
-        pos.x,
-        pos.y,
-        pos.z
+        MC::BiomeTypeFromName.nameOf(found.biome),
+        found.pos.x,
+        found.pos.y,
+        found.pos.z
     ));
     logger_.info(
         "Found Biome {} at {}, {}, {} (chunk {}, {})",
-        MC::BiomeTypeFromName.nameOf(biome),
-        pos.x,
-        pos.y,
-        pos.z,
-        MC::floor_div(pos.x, 16),
-        MC::floor_div(pos.z, 16)
+        MC::BiomeTypeFromName.nameOf(found.biome),
+        found.pos.x,
+        found.pos.y,
+        found.pos.z,
+        MC::floor_div(found.pos.x, 16),
+        MC::floor_div(found.pos.z, 16)
     );
 }
 

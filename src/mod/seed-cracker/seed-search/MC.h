@@ -3,11 +3,9 @@
 //
 
 #pragma once
-#include <cstdint>
 #include <stdexcept>
 #include <cmath>
 #include <compare>
-#include <tuple>
 #include <string>
 #include <unordered_map>
 #include <initializer_list>
@@ -62,6 +60,35 @@ struct BlockPos {
     }
 };
 
+inline int floor_div(const int a, const int b) {
+    int res = a / b;
+    if (a % b != 0 && a < 0 ^ b < 0) res--;
+    return res;
+}
+
+inline int sq(const int i) {
+    return i*i;
+}
+
+struct STParams {
+    int c_spacing;
+    int c_sep;
+    uint64_t c_salt;
+    int c_triangular;
+    // Uniform offsets are equally likely, so the odds are range^2.
+    // Triangular offsets peak at the region center: the most common 1D
+    // offset has 2*range-1 of the range^2 rolls, so those odds are smaller.
+    [[nodiscard]] int paramsOdd() const {
+        const int range = c_spacing - c_sep;
+        if (!c_triangular) {
+            return sq(range);
+        }
+        const int peakWays = range * 2 - 1;
+        const int64_t total = static_cast<int64_t>(range) * range;
+        return static_cast<int>(total * total / (static_cast<int64_t>(peakWays) * peakWays));
+    }
+};
+
 enum class StructureType {
     Village,
     Outpost,
@@ -71,20 +98,7 @@ enum class StructureType {
     BuriedTreasure
 };
 
-inline int floor_div(const int a, const int b) {
-    int res = a / b;
-    if (a % b != 0 && a < 0 ^ b < 0) res--;
-    return res;
-}
-
-struct STParams {
-    int c_spacing;
-    int c_sep;
-    uint64_t c_salt;
-    int c_triangular;
-};
-
-constexpr STParams STParamsFromStructureType(const StructureType st) {
+constexpr STParams toSTParams(const StructureType st) {
     switch (st) {
         case StructureType::Village:
             return {.c_spacing = 34, .c_sep = 8, .c_salt = 10387312ULL, .c_triangular = 1};
@@ -103,6 +117,7 @@ constexpr STParams STParamsFromStructureType(const StructureType st) {
     }
 }
 
+
 // Trail ruins, trial chambers, and abandoned camps share Java's 48-bit LCG.
 // The top 16 bits of the world seed do not move their start chunks.
 enum class JavaLCGType {
@@ -111,7 +126,7 @@ enum class JavaLCGType {
     AbandonedCamp
 };
 
-constexpr STParams STParamsFromJavaLCG(const JavaLCGType st) {
+constexpr STParams toSTParams(const JavaLCGType st) {
     switch (st) {
         case JavaLCGType::TrialChamber:
             return {.c_spacing = 34, .c_sep = 12, .c_salt = 94251327ULL, .c_triangular = 0};
@@ -123,8 +138,21 @@ constexpr STParams STParamsFromJavaLCG(const JavaLCGType st) {
             throw std::runtime_error("No Java LCG structure type is matched.");
     }
 }
-using Lower32BitSample = std::tuple<StructureType, BlockPos, int>;
-using JavaLCGSample = std::tuple<JavaLCGType, BlockPos, int>;
+struct Lower32BitSample {
+    StructureType type{};
+    BlockPos pos{};
+    int chunkWithin = 0;
+
+    bool operator==(Lower32BitSample const&) const = default;
+};
+
+struct JavaLCGSample {
+    JavaLCGType type{};
+    BlockPos pos{};
+    int chunkWithin = 0;
+
+    bool operator==(JavaLCGSample const&) const = default;
+};
 
 enum class BiomeType : int32_t {
     none = -1,
@@ -279,6 +307,112 @@ enum class BiomeType : int32_t {
     dappled_forest = 188
 };
 
+// Lower rank means rarer. Used to check stronger biome samples first.
+inline const std::unordered_map<BiomeType, int> BiomeTypeRarity{
+    {BiomeType::none, 0},
+    {BiomeType::the_void, 0},
+    {BiomeType::mushroom_fields, 0},
+    {BiomeType::mushroom_field_shore, 0},
+    {BiomeType::ice_spikes, 0},
+    {BiomeType::pale_garden, 0},
+    {BiomeType::cherry_grove, 0},
+    {BiomeType::mangrove_swamp, 0},
+    {BiomeType::eroded_badlands, 0},
+    {BiomeType::deep_dark, 0},
+    {BiomeType::jungle, 1},
+    {BiomeType::jungle_hills, 1},
+    {BiomeType::bamboo_jungle, 1},
+    {BiomeType::bamboo_jungle_hills, 1},
+    {BiomeType::modified_jungle, 1},
+    {BiomeType::modified_jungle_edge, 1},
+    {BiomeType::badlands, 1},
+    {BiomeType::wooded_badlands_plateau, 1},
+    {BiomeType::badlands_plateau, 1},
+    {BiomeType::modified_wooded_badlands_plateau, 1},
+    {BiomeType::modified_badlands_plateau, 1},
+    {BiomeType::sunflower_plains, 1},
+    {BiomeType::desert_lakes, 1},
+    {BiomeType::gravelly_mountains, 1},
+    {BiomeType::flower_forest, 1},
+    {BiomeType::taiga_mountains, 1},
+    {BiomeType::swamp_hills, 1},
+    {BiomeType::tall_birch_forest, 1},
+    {BiomeType::tall_birch_hills, 1},
+    {BiomeType::dark_forest_hills, 1},
+    {BiomeType::snowy_taiga_mountains, 1},
+    {BiomeType::giant_spruce_taiga, 1},
+    {BiomeType::giant_spruce_taiga_hills, 1},
+    {BiomeType::modified_gravelly_mountains, 1},
+    {BiomeType::shattered_savanna, 1},
+    {BiomeType::shattered_savanna_plateau, 1},
+    {BiomeType::dripstone_caves, 1},
+    {BiomeType::lush_caves, 1},
+    {BiomeType::sulfur_caves, 1},
+    {BiomeType::seasonal_forest, 1},
+    {BiomeType::rainforest, 1},
+    {BiomeType::shrubland, 1},
+    {BiomeType::desert, 2},
+    {BiomeType::mountains, 2},
+    {BiomeType::swamp, 2},
+    {BiomeType::frozen_ocean, 2},
+    {BiomeType::frozen_river, 2},
+    {BiomeType::snowy_tundra, 2},
+    {BiomeType::snowy_mountains, 2},
+    {BiomeType::desert_hills, 2},
+    {BiomeType::mountain_edge, 2},
+    {BiomeType::jungle_edge, 2},
+    {BiomeType::stone_shore, 2},
+    {BiomeType::snowy_beach, 2},
+    {BiomeType::birch_forest, 2},
+    {BiomeType::birch_forest_hills, 2},
+    {BiomeType::dark_forest, 2},
+    {BiomeType::snowy_taiga, 2},
+    {BiomeType::snowy_taiga_hills, 2},
+    {BiomeType::giant_tree_taiga, 2},
+    {BiomeType::giant_tree_taiga_hills, 2},
+    {BiomeType::wooded_mountains, 2},
+    {BiomeType::savanna, 2},
+    {BiomeType::savanna_plateau, 2},
+    {BiomeType::warm_ocean, 2},
+    {BiomeType::deep_warm_ocean, 2},
+    {BiomeType::deep_frozen_ocean, 2},
+    {BiomeType::meadow, 2},
+    {BiomeType::grove, 2},
+    {BiomeType::snowy_slopes, 2},
+    {BiomeType::jagged_peaks, 2},
+    {BiomeType::frozen_peaks, 2},
+    {BiomeType::stony_peaks, 2},
+    {BiomeType::dappled_forest, 2},
+    {BiomeType::nether_wastes, 2},
+    {BiomeType::soul_sand_valley, 2},
+    {BiomeType::crimson_forest, 2},
+    {BiomeType::warped_forest, 2},
+    {BiomeType::basalt_deltas, 2},
+    {BiomeType::the_end, 2},
+    {BiomeType::small_end_islands, 2},
+    {BiomeType::end_midlands, 2},
+    {BiomeType::end_highlands, 2},
+    {BiomeType::end_barrens, 2},
+    {BiomeType::forest, 3},
+    {BiomeType::taiga, 3},
+    {BiomeType::river, 3},
+    {BiomeType::beach, 3},
+    {BiomeType::wooded_hills, 3},
+    {BiomeType::taiga_hills, 3},
+    {BiomeType::deep_ocean, 3},
+    {BiomeType::lukewarm_ocean, 3},
+    {BiomeType::cold_ocean, 3},
+    {BiomeType::deep_lukewarm_ocean, 3},
+    {BiomeType::deep_cold_ocean, 3},
+    {BiomeType::ocean, 4},
+    {BiomeType::plains, 4},
+};
+
+inline int biomeRarityRank(const BiomeType biome) {
+    auto const it = BiomeTypeRarity.find(biome);
+    return it == BiomeTypeRarity.end() ? 3 : it->second;
+}
+
 // Looks up both ways: a name gives its enum value, and an enum value gives
 // the first name listed for it.
 template<typename Enum>
@@ -293,16 +427,16 @@ public:
         }
     }
 
-    [[nodiscard]] typename std::unordered_map<std::string, Enum>::const_iterator find(std::string const& name) const {
+    [[nodiscard]] std::unordered_map<std::string, Enum>::const_iterator find(std::string const& name) const {
         return fromName_.find(name);
     }
 
-    [[nodiscard]] typename std::unordered_map<std::string, Enum>::const_iterator end() const {
+    [[nodiscard]] std::unordered_map<std::string, Enum>::const_iterator end() const {
         return fromName_.end();
     }
 
     [[nodiscard]] std::string const& nameOf(Enum type) const {
-        static std::string const unknown = "unknown";
+        static constexpr std::string unknown = "unknown";
         auto const it = fromType_.find(type);
         return it == fromType_.end() ? unknown : it->second;
     }
@@ -630,6 +764,11 @@ inline const BiomeNameBimap BiomeTypeFromName{
     {"minecraft:dappled_forest", BiomeType::dappled_forest},
 };
 
-using Upper32BitSample = std::tuple<BlockPos, BiomeType>;
+struct Upper32BitSample {
+    BlockPos pos{};
+    BiomeType biome = BiomeType::none;
+
+    bool operator==(Upper32BitSample const&) const = default;
+};
 
 } // namespace MC

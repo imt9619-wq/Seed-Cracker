@@ -4,7 +4,6 @@
 
 #pragma once
 #include "../MC.h"
-#include <cstdint>
 #include <vector>
 
 class JavaLCG {

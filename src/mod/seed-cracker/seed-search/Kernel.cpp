@@ -41,7 +41,7 @@ void Kernel::readBuf(const cl::Buffer& buffer, const size_t size, void* data) co
 }
 
 cl::Kernel Kernel::makeKernel(const std::string& kernelName) const {
-    return cl::Kernel(m_host.m_program, kernelName);
+    return {m_host.m_program, kernelName};
 }
 
 void Kernel::enqueueKernel(const cl::Kernel& kernel, const size_t work_size) const {

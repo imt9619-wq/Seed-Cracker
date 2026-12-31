@@ -4,7 +4,6 @@
 
 #include "Host.h"
 #include "kernel_path.h"
-#include <iostream>
 #include <CL/opencl.hpp>
 #include <fstream>
 #include <stdexcept>
@@ -29,8 +28,31 @@ std::string read_file(const std::filesystem::path& path) {
 Host::Host() {
     const std::filesystem::path mt_path(KERNEL_SOURCE_PATH);
     m_source = read_file(mt_path);
-    m_context = cl::Context::getDefault();
-    m_device = cl::Device::getDefault();
+    std::vector<cl::Platform> platforms;
+    cl::Platform::get(&platforms);
+
+    for (const auto& platform : platforms) {
+        std::vector<cl::Device> devices;
+        platform.getDevices(CL_DEVICE_TYPE_ALL, &devices);
+        auto deviceStartInd = static_cast<int>(devices_.size());
+        devices_.insert(devices_.end(), devices.begin(), devices.end());
+        for (const auto& device: devices) {
+            AvailableDevice availableDevice{};
+            availableDevice.deviceID = deviceStartInd;
+            availableDevice.deviceName = device.getInfo<CL_DEVICE_NAME>();
+            availableDevice.devicePlatform = platform.getInfo<CL_PLATFORM_NAME>();
+            deviceStartInd++;
+        }
+    }
+}
+
+void Host::setDevice(int deviceToUse) {
+    if (deviceToUse >= 0 && deviceToUse < devices_.size()) {
+        m_device = devices_[deviceToUse];
+    }else{
+        m_device = cl::Device::getDefault();
+    }
+    m_context = cl::Context(m_device);
     m_program = cl::Program(m_context, m_source);
 
     if (m_program.build({m_device}) != CL_SUCCESS) {
@@ -42,8 +64,9 @@ Host::Host() {
         );
     }
     m_queue = cl::CommandQueue(m_context, m_device);
+    configSet = true;
 }
 
-std::string Host::getHostName() const {
-    return this->m_device.getInfo<CL_DEVICE_NAME>();
+std::vector<Host::AvailableDevice> Host::getAvailableDevices() const {
+    return availableDevices_;
 }

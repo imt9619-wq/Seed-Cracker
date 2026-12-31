@@ -50,13 +50,12 @@ class High32 {
     size_t computeThreads_ = 1;
     mutable std::vector<std::unique_ptr<Worker>> workers_;
 public:
-    // computeThreads == 0 uses the machine's hardware thread count.
-    High32(std::vector<MC::Upper32BitSample> want_match, int large_biomes = 0, size_t computeThreads = 0);
-    ~High32();
+    static size_t defaultComputeThreads() { return std::thread::hardware_concurrency(); }
+    explicit High32(std::vector<MC::Upper32BitSample> want_match, int large_biomes = 0, size_t computeThreads = 0);
+    ~High32() = default;
     High32(const High32&) = delete;
     High32& operator=(const High32&) = delete;
     size_t threadsSize() const { return computeThreads_; }
 
-    bool matchesSeed(uint64_t seed) const;
     void searchTop16(uint32_t low32, uint16_t mid16, std::vector<uint16_t>& cpy_top_to) const;
 };

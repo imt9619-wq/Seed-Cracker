@@ -53,7 +53,7 @@ void Worker::run(const std::stop_token& stoken) {
 
 void Worker::searchTop16(const uint32_t low32, const uint16_t mid16, const std::stop_token& stoken) {
     cpy_top_to.clear();
-    for (uint32_t top = static_cast<uint32_t>(seedMin_); top < static_cast<uint32_t>(seedMax_); ++top) {
+    for (auto top = static_cast<uint32_t>(seedMin_); top < static_cast<uint32_t>(seedMax_); ++top) {
         if (stoken.stop_requested())
             return;
         const uint64_t seed = (static_cast<uint64_t>(top) << 48)
@@ -62,8 +62,8 @@ void Worker::searchTop16(const uint32_t low32, const uint16_t mid16, const std::
         applySeed(&gen, dim, seed);
         bool matched = true;
         for (const auto& sample : m_want) {
-            const auto& [x, y, z] = std::get<0>(sample);
-            if (getBiomeAt(&gen, 1, x, y, z) != static_cast<int>(std::get<1>(sample))) {
+            const MC::BlockPos& pos = sample.pos;
+            if (getBiomeAt(&gen, 1, pos.x, pos.y, pos.z) != static_cast<int>(sample.biome)) {
                 matched = false;
                 break;
             }
@@ -87,7 +87,7 @@ High32::High32(std::vector<MC::Upper32BitSample> want_match, const int large_bio
         throw std::runtime_error("use at least one biome sample");
     }
     if (computeThreads_ == 0)
-        computeThreads_ = std::thread::hardware_concurrency();
+        computeThreads_ = defaultComputeThreads();
     if (computeThreads_ == 0)
         computeThreads_ = 1;
     if (computeThreads_ > 65536)
@@ -99,20 +99,6 @@ High32::High32(std::vector<MC::Upper32BitSample> want_match, const int large_bio
         const int hi = static_cast<int>((i + 1) * 65536 / computeThreads_);
         workers_.push_back(std::make_unique<Worker>(lo, hi, m_want, MC_26_3, m_large));
     }
-}
-
-High32::~High32() = default;
-
-bool High32::matchesSeed(const uint64_t seed) const {
-    Generator gen{};
-    setupGenerator(&gen, MC_26_3, m_large ? LARGE_BIOMES : 0);
-    applySeed(&gen, DIM_OVERWORLD, seed);
-    for (const auto& sample : m_want) {
-        const auto& [x, y, z] = std::get<0>(sample);
-        if (getBiomeAt(&gen, 1, x, y, z) != static_cast<int>(std::get<1>(sample)))
-            return false;
-    }
-    return true;
 }
 
 void High32::searchTop16(const uint32_t low32, const uint16_t mid16, std::vector<uint16_t>& cpy_top_to) const {

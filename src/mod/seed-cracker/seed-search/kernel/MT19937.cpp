@@ -6,13 +6,8 @@
 #include <CL/opencl.hpp>
 #include <algorithm>
 
-MT19937::MT19937(Host& host, std::vector<MC::Lower32BitSample> want_match, const size_t max_matches)
+MT19937::MT19937(Host& host, const std::vector<MC::Lower32BitSample>& want_match, size_t max_matches)
     : Kernel(host, "MT19937"), c_max_matches(max_matches) {
-
-    std::ranges::stable_sort(want_match, [](const MC::Lower32BitSample& a, const MC::Lower32BitSample& b) {
-        return std::get<2>(a) < std::get<2>(b);
-    });
-
     std::vector<uint32_t> cl_base32;
     std::vector<int> cl_count;
     std::vector<uint32_t> cl_range;
@@ -21,9 +16,9 @@ MT19937::MT19937(Host& host, std::vector<MC::Lower32BitSample> want_match, const
     std::vector<int> cl_oz;
 
     for (const auto& sample : want_match) {
-        const MC::BlockPos& pos = std::get<1>(sample);
-        const int c_tol = std::get<2>(sample);
-        const auto [c_spacing, c_sep, c_salt, c_triangular] = MC::STParamsFromStructureType(std::get<0>(sample));
+        const MC::BlockPos& pos = sample.pos;
+        const int c_tol = sample.chunkWithin;
+        const auto [c_spacing, c_sep, c_salt, c_triangular] = MC::toSTParams(sample.type);
         const int range = c_spacing - c_sep;
 
         cl_range.push_back(static_cast<uint32_t>(range));
@@ -81,7 +76,7 @@ MT19937::MT19937(Host& host, std::vector<MC::Lower32BitSample> want_match, const
 
 void MT19937::tryMatchFromOffset(const uint32_t batch_offset, std::vector<uint32_t>& cpy_seed_to, const size_t work_size) {
     const size_t words = c_max_matches + 1;
-    std::vector<uint32_t> zeros(words, 0);
+    const std::vector<uint32_t> zeros(words, 0);
     writeBuf(seed_read_buf, words * sizeof(uint32_t), zeros.data());
     m_kernel.setArg(9, batch_offset);
 

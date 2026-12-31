@@ -44,12 +44,12 @@ bool BiomeFinder::trySampleChunkBiome(ChunkPos const& cpos, std::tuple<MC::Biome
             }
         }
     }
-    for (auto const& [pos, biome] : foundBiomesSample) {
-        if (biome == bt && std::abs(pos.x - x) < 512 && std::abs(pos.z - z) < 512) {
+    for (auto const& sample : foundBiomesSample) {
+        if (sample.biome == bt && std::abs(sample.pos.x - x) < 512 && std::abs(sample.pos.z - z) < 512) {
             return false;
         }
     }
-    found = {MC::BlockPos{x, biomeY, z}, bt};
+    found = {.pos = MC::BlockPos{x, biomeY, z}, .biome = bt};
 
     return true;
 }
@@ -99,14 +99,14 @@ void BiomeFinder::scanBiome(BiomeSnapshot const& snapshot) {
             break;
         }
     }
-    for (auto const& [pos, sampleBiome] : foundBiomesSample) {
-        std::erase_if(cachedBiomes, [sampleBiome, pos](auto const& entry) {
+    for (auto const& sample : foundBiomesSample) {
+        std::erase_if(cachedBiomes, [&sample](auto const& entry) {
             auto const& [cp, btNy] = entry;
             int const cx = (cp.x << 4) + 8;
             int const cz = (cp.z << 4) + 8;
-            return std::get<0>(btNy) == sampleBiome
-                && std::abs(cx - pos.x) < 512
-                && std::abs(cz - pos.z) < 512;
+            return std::get<0>(btNy) == sample.biome
+                && std::abs(cx - sample.pos.x) < 512
+                && std::abs(cz - sample.pos.z) < 512;
         });
     }
 }

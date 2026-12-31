@@ -24,15 +24,15 @@ inline std::string const& structureFoundName(StructureFound const& found) {
     return std::visit([]<typename U>(U const& sample) -> std::string const& {
         using Sample = std::decay_t<U>;
         if constexpr (std::is_same_v<Sample, MC::Lower32BitSample>) {
-            return MC::StructureTypeFromName.nameOf(std::get<0>(sample));
+            return MC::StructureTypeFromName.nameOf(sample.type);
         } else {
-            return MC::JavaLCGTypeFromName.nameOf(std::get<0>(sample));
+            return MC::JavaLCGTypeFromName.nameOf(sample.type);
         }
     }, found);
 }
 
 inline MC::BlockPos const& structureFoundPos(StructureFound const& found) {
     return std::visit([](auto const& sample) -> MC::BlockPos const& {
-        return std::get<1>(sample);
+        return sample.pos;
     }, found);
 }

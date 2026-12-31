@@ -55,9 +55,17 @@ void StructureFinder::scanStructure(ChunkSnapshot const& snapshot) {
             auto foundType = finder->seedSearchID();
             std::optional<StructureFound> finding;
             if (auto* l32 = std::get_if<MC::StructureType>(&foundType)) {
-                finding = MC::Lower32BitSample{*l32, foundPos, finder->seedSearchChunkWithin()};
+                finding = MC::Lower32BitSample{
+                    .type = *l32,
+                    .pos = foundPos,
+                    .chunkWithin = finder->seedSearchChunkWithin()
+                };
             } else if (auto* jLcg = std::get_if<MC::JavaLCGType>(&foundType)) {
-                finding = MC::JavaLCGSample{*jLcg, foundPos, finder->seedSearchChunkWithin()};
+                finding = MC::JavaLCGSample{
+                    .type = *jLcg,
+                    .pos = foundPos,
+                    .chunkWithin = finder->seedSearchChunkWithin()
+                };
             }
             if (!finding) {
                 continue;

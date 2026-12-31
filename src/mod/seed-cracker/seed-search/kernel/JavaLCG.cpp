@@ -40,9 +40,9 @@ bool chunk_matches(const uint64_t seed, const Candidate& candidate) {
 }
 
 bool sample_matches(const uint64_t seed, const MC::JavaLCGSample& sample) {
-    const MC::BlockPos& pos = std::get<1>(sample);
-    const int tol = std::get<2>(sample);
-    const auto [spacing, sep, salt, triangular] = MC::STParamsFromJavaLCG(std::get<0>(sample));
+    const MC::BlockPos& pos = sample.pos;
+    const int tol = sample.chunkWithin;
+    const auto [spacing, sep, salt, triangular] = MC::toSTParams(sample.type);
     const int range = spacing - sep;
     const int base_cx = pos.x >> 4;
     const int base_cz = pos.z >> 4;
@@ -79,9 +79,9 @@ JavaLCG::JavaLCG(std::vector<MC::JavaLCGSample> want_match)
         throw std::runtime_error("use at least one Java LCG structure sample");
 
     for (const auto& sample : m_want) {
-        const MC::BlockPos& pos = std::get<1>(sample);
-        const int tol = std::get<2>(sample);
-        const auto [spacing, sep, salt, triangular] = MC::STParamsFromJavaLCG(std::get<0>(sample));
+        const MC::BlockPos& pos = sample.pos;
+        const int tol = sample.chunkWithin;
+        const auto [spacing, sep, salt, triangular] = MC::toSTParams(sample.type);
         (void)salt;
         (void)triangular;
         const int range = spacing - sep;

@@ -18,6 +18,6 @@ class MT19937: public Kernel{
     cl::Buffer seed_read_buf;
     size_t c_max_matches;
 public:
-    MT19937(Host& host, std::vector<MC::Lower32BitSample> want_match, size_t max_matches);
+    MT19937(Host& host, const std::vector<MC::Lower32BitSample>& want_match, size_t max_matches = 1u << 12);
     void tryMatchFromOffset(uint32_t batch_offset, std::vector<uint32_t>& cpy_seed_to, size_t work_size=1u<<26);
 };
