@@ -1,27 +1,11 @@
 format = 4
-id = "github.com/LiteLDev/levilamina-mod-template"
-version = "0.0.0"
+id = "github.com/imt9619-wq/Seed-Cracker"
+version = "0.1.0"
 
 [info]
 name = "Levi Seed Cracker"
-description = "A seed cracking mod."
-tags = []
-logo = "https://example.com/my-mod/avatar.png"
-
-# The default variant has an entry for each side: the server build for servers and the client
-# build for clients, so the mod is installed as "<id>" on either side.
-
-[[variants.""]]
-side = "server"
-platform = "win-x64"
-
-[variants."".deps]
-"github.com/LiteLDev/LeviLamina" = "26.60.*"
-
-[[variants."".assets]]
-type = "zip"
-urls = ["https://{{id}}/releases/download/v{{version}}/levilamina-mod-template-server-windows-x64.zip"]
-place = [{ src = "my-mod/", dest = "mods/my-mod/" }]
+description = "minecraft bedrock seed cracker"
+tags = ["client"]
 
 [[variants.""]]
 side = "client"
@@ -35,5 +19,5 @@ platform = "win-x64"
 
 [[variants."".assets]]
 type = "zip"
-urls = ["https://{{id}}/releases/download/v{{version}}/levilamina-mod-template-client-windows-x64.zip"]
-place = [{ src = "my-mod/", dest = "mods/my-mod/" }]
+urls = ["https://{{id}}/releases/download/v{{version}}/Seed-Cracker-client-windows-x64.zip"]
+place = [{ src = "Levi-Seed-Cracker/", dest = "mods/Levi-Seed-Cracker/" }]

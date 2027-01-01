@@ -1,30 +1,37 @@
-# LeviLamina Mod Template
+# Levi Seed Cracker
 
-> [!WARNING]
-> Remember to change the [LICENSE](LICENSE) file when you use this template
+* #### Minecraft bedrock 1.26.60 seed cracker. Windows levilamina client mod.
 
-Mod Template for LeviLamina
+### Demo Video
+[![Minecraft bedrock seed cracker 1.26.60 LeviLamina mod](https://youtube.com/vi/XUtaw0K7c20/0.jpg)](https://www.youtube.com/watch?v=XUtaw0K7c20)
 
-## Usage
 
-For detailed instructions, see the [LeviLamina Documentation](https://docs.levimc.org/LeviLamina/developer_guides/tutorials/create_your_first_mod/)
+### Hardware requirement
+* #### Need levilamina 26.60 and a gpu with opencl.
 
-1. Generate a new repository from this template
-2. Clone the new repository
-3. Change the mod name and the expected LeviLamina version in `xmake.lua`
-4. Update `lip.toml` (the [lip](https://github.com/LiteLDev/lip) package of your mod): set `id` to your repository path, `version` to the version you will release (the release tag without the leading `v`), `[info]`, the LeviLamina version ranges (the client entry depends on the bare LeviLamina id with a range above its last tooth.json release, 26.60.6; see the comment in `lip.toml`), the asset file names (the release workflow uploads `<repository name>-server-windows-x64.zip` and `<repository name>-client-windows-x64.zip`) and the mod directory (the target name in `xmake.lua`)
-5. Add your code.
-6. Run `xmake f -y -p windows -a x64 -m release` in the root of the repository
-7. Run `xmake` to build the mod.
+### World version
+* #### Full seed search needs overworld chunks generated in bedrock 26.50 to 26.60.
+* #### Biome search defaults to cubiomes MC_26_3, which matches those worlds.
+* #### Trial chambers are required for the mid 16 search, and this placement matches bedrock 1.21.3 and later.
+* #### Village, outpost, temple, witch hut, and buried treasure placement matches bedrock 1.18 and later, but that alone is not enough for a full search.
+* #### Old chunks keep the generation of the version they were made in. Mixing old and new chunks in one search will fail.
 
-After a successful build, you will find mod in `bin/`
+### How to use the mod
+* #### Insert opens the menu. walk around so it finds structures and biomes, then start seed search.
 
-## Contributing
+### build
 
-Ask questions by creating an issue.
+```
+xmake f -y -p windows -a x64 -m release
+xmake
+```
 
-PRs accepted.
+### Mod install
+* #### Add [Levi-Seed-Cracker](bin/Levi-Seed-Cracker) to your Levi Mod folder.
 
-## License
+### Contribution
+* #### Issues and prs are welcome.
 
-CC0-1.0 © LeviMC(LiteLDev)
+### License
+* #### CC0. 
+* #### Third party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

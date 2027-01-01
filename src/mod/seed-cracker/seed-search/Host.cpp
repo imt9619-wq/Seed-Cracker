@@ -3,31 +3,13 @@
 //
 
 #include "Host.h"
-#include "kernel_path.h"
+#include "kernel_source.h"
 #include <CL/opencl.hpp>
-#include <fstream>
 #include <stdexcept>
 #include <format>
-#include <filesystem>
-
-namespace {
-
-std::string read_file(const std::filesystem::path& path) {
-    std::ifstream f(path);
-    if (!f) {
-        throw std::runtime_error(std::format("Failed to open kernel source: {}", path.string()));
-    }
-    return std::string(
-        std::istreambuf_iterator(f),
-        std::istreambuf_iterator<char>()
-    );
-}
-
-}  // namespace
 
 Host::Host() {
-    const std::filesystem::path mt_path(KERNEL_SOURCE_PATH);
-    m_source = read_file(mt_path);
+    m_source = KERNEL_SOURCE;
     std::vector<cl::Platform> platforms;
     cl::Platform::get(&platforms);
 

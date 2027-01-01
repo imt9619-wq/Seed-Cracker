@@ -139,17 +139,22 @@ target("Levi-Seed-Cracker") -- Change this to your mod name.
     add_packages("levilamina", "imgui", "readerwriterqueue", "cubiomes", "opencl-headers", "opencl-clhpp", "opencl-icd-loader")
     add_syslinks("d3d11", "d3d12", "dxgi", "dxguid", "d3dcompiler", "user32", "ole32")
     add_includedirs("src/mod/seed-cracker/seed-search")
-    on_config(function (target)
-        local gendir = path.join(target:autogendir(), "generated")
-        os.mkdir(gendir)
-        local kernel = path.join(os.projectdir(), "src/mod/seed-cracker/seed-search/kernel/MT19937.cl"):gsub("\\", "/")
-        io.writefile(path.join(gendir, "kernel_path.h"), table.concat({
+    local function embed_kernel(target)
+        local kernel = io.readfile(path.join(os.projectdir(), "src/mod/seed-cracker/seed-search/kernel/MT19937.cl"))
+        if kernel:find(")KERNEL\"", 1, true) then
+            raise("MT19937.cl contains the raw-string terminator")
+        end
+        -- Keep the generated header next to Host.cpp so the IDE can resolve KERNEL_SOURCE.
+        io.writefile(path.join(os.projectdir(), "src/mod/seed-cracker/seed-search/kernel_source.h"), table.concat({
             "#pragma once",
-            "inline constexpr char KERNEL_SOURCE_PATH[] = R\"(" .. kernel .. ")\";",
+            "inline constexpr char KERNEL_SOURCE[] = R\"KERNEL(",
+            kernel,
+            ")KERNEL\";",
             ""
         }, "\n"))
-        target:add("includedirs", gendir)
-    end)
+    end
+    on_config(embed_kernel)
+    before_build(embed_kernel)
     add_includedirs("src/mod/seed-cracker")
     set_kind("shared")
     set_languages("c++20")

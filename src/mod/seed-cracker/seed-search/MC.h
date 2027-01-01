@@ -107,9 +107,9 @@ constexpr STParams toSTParams(const StructureType st) {
         case StructureType::DesertTemple:
             return {.c_spacing = 32, .c_sep = 8, .c_salt = 14357617ULL, .c_triangular = 0};
         case StructureType::JungleTemple:
-            return {.c_spacing = 32, .c_sep = 8, .c_salt = 14357619ULL, .c_triangular = 0};
+            return {.c_spacing = 32, .c_sep = 8, .c_salt = 14357617ULL, .c_triangular = 0};
         case StructureType::WitchHut:
-            return {.c_spacing = 32, .c_sep = 8, .c_salt = 14357620ULL, .c_triangular = 0};
+            return {.c_spacing = 32, .c_sep = 8, .c_salt = 14357617ULL, .c_triangular = 0};
         case StructureType::BuriedTreasure:
             return {.c_spacing = 4, .c_sep = 2, .c_salt = 16842397ULL, .c_triangular = 1};
         default:
