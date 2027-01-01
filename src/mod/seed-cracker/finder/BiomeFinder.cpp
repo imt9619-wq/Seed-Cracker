@@ -16,6 +16,20 @@ bool isExcludedBiomeSample(MC::BiomeType biome) {
     case MC::BiomeType::beach:
     case MC::BiomeType::snowy_beach:
     case MC::BiomeType::stone_shore:
+    case MC::BiomeType::mushroom_field_shore:
+    case MC::BiomeType::ocean:
+    case MC::BiomeType::deep_ocean:
+    case MC::BiomeType::frozen_ocean:
+    case MC::BiomeType::warm_ocean:
+    case MC::BiomeType::lukewarm_ocean:
+    case MC::BiomeType::cold_ocean:
+    case MC::BiomeType::deep_warm_ocean:
+    case MC::BiomeType::deep_lukewarm_ocean:
+    case MC::BiomeType::deep_cold_ocean:
+    case MC::BiomeType::deep_frozen_ocean:
+    case MC::BiomeType::jungle_edge:
+    case MC::BiomeType::modified_jungle_edge:
+    case MC::BiomeType::mountain_edge:
         return true;
     default:
         return false;
