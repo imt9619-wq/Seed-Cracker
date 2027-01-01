@@ -3,7 +3,7 @@
 * #### Minecraft bedrock 1.26.60 seed cracker. Windows levilamina client mod.
 
 ### Demo Video
-[![Minecraft bedrock seed cracker 1.26.60 LeviLamina mod](https://youtube.com/vi/XUtaw0K7c20/0.jpg)](https://www.youtube.com/watch?v=XUtaw0K7c20)
+[![Minecraft bedrock seed cracker 1.26.60 LeviLamina mod](https://img.youtube.com/vi/XUtaw0K7c20/maxresdefault.jpg)](https://www.youtube.com/watch?v=XUtaw0K7c20)
 
 
 ### Hardware requirement
