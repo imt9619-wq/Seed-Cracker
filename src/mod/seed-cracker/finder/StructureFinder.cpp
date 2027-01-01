@@ -11,6 +11,8 @@
 #include "structure-finders/Village.h"
 #include "structure-finders/WitchHut.h"
 
+#include <mc/world/level/dimension/Dimension.h>
+
 
 StructureFinder::StructureFinder(){
     registerStructureFinder(std::make_unique<Outpost>());
@@ -31,6 +33,7 @@ void StructureFinder::registerStructureFinder(std::unique_ptr<MCStructure> s) {
 
 void StructureFinder::startWorker(StructureFindings& sendFindings) {
     if (!structureWorker.joinable()) {
+        searched.clear();
         sendFindings_ = &sendFindings;
         working.store(true);
         structureWorker = std::thread([this] { workerLoop(); });
@@ -88,11 +91,16 @@ std::vector<std::pair<char const*, std::atomic<bool>*>> StructureFinder::finderC
     return controls;
 }
 
-void StructureFinder::findInSnapshot(ChunkSnapshot snapshot) {
+void StructureFinder::handleEvent(ChunkLoadedEvent ev) {
     if (!structureWorker.joinable()) {
         return;
     }
-    structureFindQueue.enqueue(std::move(snapshot));
+    ChunkPos const pos = ev.pos();
+    int const dimension = ev.dimension().getDimensionId();
+    if (!searched.insert(chunkKey(pos, dimension)).second) {
+        return;
+    }
+    structureFindQueue.enqueue(ChunkSnapshot::capture(ev));
     chunksInStructureQueue.fetch_add(1, std::memory_order_relaxed);
 }
 

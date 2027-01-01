@@ -81,8 +81,13 @@ void Worker::wait() {
     done_.acquire();
 }
 
-High32::High32(std::vector<MC::Upper32BitSample> want_match, const int large_biomes, size_t computeThreads)
-    : m_want(std::move(want_match)), m_large(large_biomes ? 1 : 0), computeThreads_(computeThreads) {
+High32::High32(
+    std::vector<MC::Upper32BitSample> want_match,
+    const int large_biomes,
+    size_t computeThreads,
+    const int mc
+)
+    : m_want(std::move(want_match)), m_large(large_biomes ? 1 : 0), m_mc(mc), computeThreads_(computeThreads) {
     if (m_want.empty()) {
         throw std::runtime_error("use at least one biome sample");
     }
@@ -97,7 +102,7 @@ High32::High32(std::vector<MC::Upper32BitSample> want_match, const int large_bio
     for (size_t i = 0; i < computeThreads_; ++i) {
         const int lo = static_cast<int>(i * 65536 / computeThreads_);
         const int hi = static_cast<int>((i + 1) * 65536 / computeThreads_);
-        workers_.push_back(std::make_unique<Worker>(lo, hi, m_want, MC_26_3, m_large));
+        workers_.push_back(std::make_unique<Worker>(lo, hi, m_want, m_mc, m_large));
     }
 }
 

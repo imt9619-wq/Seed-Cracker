@@ -7,8 +7,11 @@
 #include "FinderCollapse.h"
 #include "FoundBiomeCollapse.h"
 #include "FoundStructureCollapse.h"
+#include "SearcherConfigMenu.h"
 #include "UiLog.h"
 #include "ui/Component.h"
+
+#include <cstdint>
 
 class Menu: public Component {
     friend ModUI;
@@ -17,7 +20,10 @@ class Menu: public Component {
     FinderCollapse configCollapse_;
     DebugCollapse debugCollapse_;
     FoundBiomeCollapse foundBiomes_;
+    SearcherConfigMenu searcherConfig_;
     UiLog uiLog_;
+    uint64_t foundSeed_ = 0;
+    bool hasFoundSeed_ = false;
 public:
     void render(CrackerEventQueue* queue) override;
 };

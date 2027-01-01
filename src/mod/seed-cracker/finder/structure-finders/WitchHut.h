@@ -21,4 +21,5 @@ public:
         },
         BlockPos{8, 0, 8}
     }{}
+    int seedSearchChunkWithin() override { return 1; }
 };

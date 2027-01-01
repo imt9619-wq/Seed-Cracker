@@ -9,8 +9,8 @@
 
 #include <atomic>
 #include <blockingconcurrentqueue.h>
-#include <mutex>
 #include <optional>
+#include <parallel_hashmap/phmap.h>
 #include <shared_mutex>
 #include <thread>
 #include <utility>
@@ -28,6 +28,8 @@ class StructureFinder {
     std::atomic<bool> working{false};
     StructureFindings* sendFindings_ = nullptr;
 
+    phmap::flat_hash_set<std::uint64_t> searched{4095};
+
     void workerLoop();
     void scanStructure(ChunkSnapshot const& snapshot);
     void registerStructureFinder(std::unique_ptr<MCStructure> s);
@@ -36,7 +38,7 @@ public:
     ~StructureFinder() { stopWorker(); }
     [[nodiscard]] bool isWorking() const { return working.load(); }
     void startWorker(StructureFindings& sendFindings);
-    void findInSnapshot(ChunkSnapshot snapshot);
+    void handleEvent(ChunkLoadedEvent ev);
     void stopWorker();
     [[nodiscard]] std::atomic<int>* chunksInQueueCounter() { return &chunksInStructureQueue; }
     [[nodiscard]] std::vector<std::pair<char const*, std::atomic<bool>*>> finderControls();

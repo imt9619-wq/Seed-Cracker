@@ -5,38 +5,33 @@
 #pragma once
 #include "Host.h"
 #include "MC.h"
-#include "kernel/High32.h"
+#include "SearchTypes.h"
 
 #include <atomic>
 #include <chrono>
 #include <concepts>
+#include <cstdint>
+#include <format>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
-struct Logger {
-    virtual ~Logger() = default;
-    virtual void debug(const char* fmt, ...) { (void)fmt; }
-    virtual void info(const char* fmt, ...) { (void)fmt; }
-    virtual void warn(const char* fmt, ...) { (void)fmt; }
-    virtual void error(const char* fmt, ...) { (void)fmt; }
-};
-
-struct HSearchResult {
-    virtual ~HSearchResult() = default;
-    virtual void searchDone(const bool foundSeed, uint64_t seed) {
-        (void)foundSeed;
-        (void)seed;
-    }
-};
-
 template <typename T>
-concept Logable = std::derived_from<T, Logger>;
+concept Logable = requires(T& logger) {
+    logger.debug(std::format_string<>{""});
+    logger.info(std::format_string<>{""});
+    logger.warn(std::format_string<>{""});
+    logger.error(std::format_string<>{""});
+};
 
 template <typename U>
-concept SearchHandler = std::derived_from<U, HSearchResult>;
+concept SearchHandler = requires(U& handle) {
+    handle.searchDone(false, uint64_t{0});
+};
 
 enum class SearchStopReason {
     SeedSearchDoneSuccessfully,
@@ -51,16 +46,41 @@ constexpr std::string_view to_string(const SearchStopReason s) noexcept {
     }
     return "Unknown";
 }
+
 class SeedSearch {
 public:
-    struct Opts {
-        int deviceToUse = -1;
-        uint64_t l32WorkSize = 1u << 26;
-        size_t l32MaxMatches = 1u << 12;
-        size_t h32ComputeThreads = High32::defaultComputeThreads();
-        const int mc = MC_26_3;
-        const bool large = false;
+    using Opts = SearchOpts;
+
+    struct LoggerSink {
+        virtual ~LoggerSink() = default;
+        virtual void debug(std::string const& line) = 0;
+        virtual void info(std::string const& line) = 0;
+        virtual void warn(std::string const& line) = 0;
+        virtual void error(std::string const& line) = 0;
+
+        template <typename... Args>
+        void debug(std::format_string<Args...> fmt, Args&&... args) {
+            debug(std::format(fmt, std::forward<Args>(args)...));
+        }
+        template <typename... Args>
+        void info(std::format_string<Args...> fmt, Args&&... args) {
+            info(std::format(fmt, std::forward<Args>(args)...));
+        }
+        template <typename... Args>
+        void warn(std::format_string<Args...> fmt, Args&&... args) {
+            warn(std::format(fmt, std::forward<Args>(args)...));
+        }
+        template <typename... Args>
+        void error(std::format_string<Args...> fmt, Args&&... args) {
+            error(std::format(fmt, std::forward<Args>(args)...));
+        }
     };
+
+    struct ResultSink {
+        virtual ~ResultSink() = default;
+        virtual void searchDone(bool foundSeed, uint64_t seed) = 0;
+    };
+
 private:
     template <typename T>
     struct SamplesCutOffInd {
@@ -73,8 +93,8 @@ private:
         std::thread searchWorker;
         std::atomic<bool> interrupt{false};
         std::atomic<bool> searchStarted{false};
-        std::unique_ptr<Logger> logger;
-        std::unique_ptr<HSearchResult> handle;
+        std::unique_ptr<LoggerSink> logger;
+        std::unique_ptr<ResultSink> handle;
         std::chrono::steady_clock::time_point startTime{};
     };
     mutable std::mutex runMu;
@@ -87,10 +107,10 @@ private:
     void startSearchWorker(Opts opts);
     void stopWorker(SearchStopReason reason, uint64_t seed = 0);
     bool interrupted();
-    [[nodiscard]] bool samplesReady() const;
+    bool checkSamples();
 public:
     template<Logable T, SearchHandler U>
-    void startSearch(Opts opts, T logger, U handle);
+    bool startSearch(Opts opts, T logger, U handle);
 
     SeedSearch() = default;
     ~SeedSearch();
@@ -99,6 +119,9 @@ public:
     SeedSearch& operator=(SeedSearch const&) = delete;
 
     void interrupt();
+    void wait();
+    [[nodiscard]] bool isSearching() const;
+    [[nodiscard]] static Opts defaultOpts();
 
     void insertL32Sample(const MC::Lower32BitSample& l32Sample);
     [[nodiscard]] bool isL32Ok() const;
@@ -108,27 +131,50 @@ public:
 
     void insertH32Sample(const MC::Upper32BitSample& h32Sample);
     [[nodiscard]] bool isH32Ok() const;
+
+    [[nodiscard]] std::vector<Host::AvailableDevice> getAvailableDevices() const {
+        return host_.getAvailableDevices();
+    }
+};
+
+template<Logable T>
+class SeedSearchLoggerSink final : public SeedSearch::LoggerSink {
+    T inner_;
+public:
+    explicit SeedSearchLoggerSink(T logger) : inner_(std::move(logger)) {}
+    void debug(std::string const& line) override { inner_.debug("{}", line); }
+    void info(std::string const& line) override { inner_.info("{}", line); }
+    void warn(std::string const& line) override { inner_.warn("{}", line); }
+    void error(std::string const& line) override { inner_.error("{}", line); }
+};
+
+template<SearchHandler U>
+class SeedSearchResultSink final : public SeedSearch::ResultSink {
+    U inner_;
+public:
+    explicit SeedSearchResultSink(U handle) : inner_(std::move(handle)) {}
+    void searchDone(bool foundSeed, uint64_t seed) override { inner_.searchDone(foundSeed, seed); }
 };
 
 template<Logable T, SearchHandler U>
-void SeedSearch::startSearch(Opts opts, T logger, U handle) {
+bool SeedSearch::startSearch(Opts opts, T logger, U handle) {
     std::lock_guard lock(runMu);
     if (worker_.searchStarted.load()) {
-        return;
+        return false;
     }
     if (worker_.searchWorker.joinable()) {
         worker_.searchWorker.join();
     }
     worker_.interrupt.store(false);
-    worker_.logger = std::make_unique<T>(std::move(logger));
-    worker_.handle = std::make_unique<U>(std::move(handle));
-    if (!samplesReady()) {
-        worker_.logger->warn("Not enough samples to start seed search.\n");
+    worker_.logger = std::make_unique<SeedSearchLoggerSink<T>>(std::move(logger));
+    worker_.handle = std::make_unique<SeedSearchResultSink<U>>(std::move(handle));
+    if (!checkSamples()) {
         worker_.handle->searchDone(false, 0);
-        return;
+        return false;
     }
     worker_.searchStarted.store(true);
     worker_.searchWorker = std::thread([this, opts] {
         startSearchWorker(opts);
     });
+    return true;
 }

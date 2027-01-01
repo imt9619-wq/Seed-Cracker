@@ -4,8 +4,28 @@
 
 #include "BiomeFinder.h"
 
+#include "MCStructure.h"
+
+#include <mc/world/level/dimension/Dimension.h>
+
+namespace {
+bool isExcludedBiomeSample(MC::BiomeType biome) {
+    switch (biome) {
+    case MC::BiomeType::river:
+    case MC::BiomeType::frozen_river:
+    case MC::BiomeType::beach:
+    case MC::BiomeType::snowy_beach:
+    case MC::BiomeType::stone_shore:
+        return true;
+    default:
+        return false;
+    }
+}
+}
+
 void BiomeFinder::startWorker(BiomeFindings& sendFindings) {
     if (!biomeWorker.joinable()) {
+        searched.clear();
         sendFindings_ = &sendFindings;
         working.store(true);
         biomeWorker = std::thread([this] { workerLoop(); });
@@ -29,9 +49,12 @@ bool BiomeFinder::trySampleChunkBiome(ChunkPos const& cpos, std::tuple<MC::Biome
     int const x = (cpos.x << 4) + 8;
     int const z = (cpos.z << 4) + 8;
     auto const [bt, biomeY] = btNy;
+    if (isExcludedBiomeSample(bt)) {
+        return false;
+    }
 
-    for (int cx = -1; cx <= 1; ++cx) {
-        for (int cz = -1; cz <= 1; ++cz) {
+    for (int cx = -2; cx <= 2; ++cx) {
+        for (int cz = -2; cz <= 2; ++cz) {
             if (cx == 0 && cz == 0) {
                 continue;
             }
@@ -79,8 +102,8 @@ void BiomeFinder::scanBiome(BiomeSnapshot const& snapshot) {
     cachedBiomes.insert_or_assign(snapshot.pos(), std::tuple{*biomeOfChunk, biomeY});
 
     bool haveFoundBiome = false;
-    for (int cx = -1; cx <= 1; ++cx) {
-        for (int cz = -1; cz <= 1; ++cz) {
+    for (int cx = -2; cx <= 2; ++cx) {
+        for (int cz = -2; cz <= 2; ++cz) {
             auto const it = cachedBiomes.find(snapshot.pos().add({cx, cz}));
             if (it == cachedBiomes.end()) {
                 continue;
@@ -111,11 +134,16 @@ void BiomeFinder::scanBiome(BiomeSnapshot const& snapshot) {
     }
 }
 
-void BiomeFinder::findInSnapshot(BiomeSnapshot snapshot) {
+void BiomeFinder::handleEvent(ChunkLoadedEvent ev) {
     if (!biomeWorker.joinable()){
         return;
     }
-    biomeFindQueue.enqueue(std::move(snapshot));
+    ChunkPos const pos = ev.pos();
+    int const dimension = ev.dimension().getDimensionId();
+    if (!searched.insert(chunkKey(pos, dimension)).second) {
+        return;
+    }
+    biomeFindQueue.enqueue(BiomeSnapshot::capture(ev));
     chunksInBiomeQueue.fetch_add(1, std::memory_order_relaxed);
 }
 

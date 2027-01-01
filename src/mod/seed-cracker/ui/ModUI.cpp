@@ -130,6 +130,11 @@ void ModUI::stop() {
     menu_component_.configCollapse_.finders.clear();
     menu_component_.foundStructures_.foundStructures.clear();
     menu_component_.foundBiomes_.foundBiomes.clear();
+    menu_component_.searcherConfig_.available_devices_.clear();
+    menu_component_.searcherConfig_.defaultOpts = SearchOpts{};
+    menu_component_.searcherConfig_.currentOpts = SearchOpts{};
+    menu_component_.foundSeed_ = 0;
+    menu_component_.hasFoundSeed_ = false;
     menu_component_.uiLog_.logs_.clear();
     menu_component_.debugCollapse_.structureEnqueueCount = nullptr;
     menu_component_.debugCollapse_.biomeEnqueueCount = nullptr;
@@ -244,7 +249,7 @@ bool ModUI::graphicsReady() const {
 }
 
 void ModUI::drawMenu() {
-    ImGui::SetNextWindowSize(ImVec2(280.0f, 140.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(420.0f, 520.0f), ImGuiCond_FirstUseEver);
     ImGui::Begin("Seed Cracker");
     menu_component_.render(finderEventQueue_);
     ImGui::End();

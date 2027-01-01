@@ -9,23 +9,13 @@
 #include "ll/api/event/EventBus.h"
 #include "mc/world/level/dimension/Dimension.h"
 
-#include <cstdarg>
-
-namespace {
-std::uint64_t chunkKey(ChunkPos const& pos, const int dimension) {
-    std::uint64_t const key = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(pos.x)) << 32)
-        | static_cast<std::uint32_t>(pos.z);
-    return key ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(dimension) + 1u) * 0x9E3779B97F4A7C15ULL;
-}
-} // namespace
-
+#include <variant>
 
 void SeedCracker::onEnable() {
     if (enabled_) {
         return;
     }
     enabled_ = true;
-    searched.clear();
     searchedChunks.store(0, std::memory_order_relaxed);
 
     auto& bus = ll::event::EventBus::getInstance();
@@ -46,7 +36,8 @@ void SeedCracker::onEnable() {
     for (auto const& [name, disabled] : sFinder.finderControls()) {
         ui.sendToUi(UiEventHandler::handleHookFinderDisabled(name, disabled));
     }
-    sendLine(UiLogLevel::Info, "Hi");
+    ui.sendToUi(UiEventHandler::handleDefaultOpts(SeedSearch::defaultOpts(), searcher_.getAvailableDevices()));
+    uiLogger.info("Seed cracker enabled.");
     chunkListener = bus.emplaceListener<ChunkLoadedEvent>(
         [this](ChunkLoadedEvent& e) {
             inspectChunk(e);
@@ -84,7 +75,7 @@ void SeedCracker::drainFindings() {
     }
 }
 
-void SeedCracker::handleStructureFound(StructureFound const& found) const {
+void SeedCracker::handleStructureFound(StructureFound const& found){
     MC::BlockPos const& pos = structureFoundPos(found);
     std::string const& name = structureFoundName(found);
     ui.sendToUi(UiEventHandler::handleNewFoundStructure(name, pos.x, pos.y, pos.z));
@@ -97,9 +88,14 @@ void SeedCracker::handleStructureFound(StructureFound const& found) const {
         MC::floor_div(pos.x, 16),
         MC::floor_div(pos.z, 16)
     );
+    if (const auto* jLcg = std::get_if<MC::JavaLCGSample>(&found)) {
+        searcher_.insertJLcgSample(*jLcg);
+    } else if (const auto* l32 = std::get_if<MC::Lower32BitSample>(&found)) {
+        searcher_.insertL32Sample(*l32);
+    }
 }
 
-void SeedCracker::handleBiomeFound(BiomeFound const& found) const {
+void SeedCracker::handleBiomeFound(BiomeFound const& found) {
     ui.sendToUi(UiEventHandler::handleNewFoundBiome(
         MC::BiomeTypeFromName.nameOf(found.biome),
         found.pos.x,
@@ -115,6 +111,7 @@ void SeedCracker::handleBiomeFound(BiomeFound const& found) const {
         MC::floor_div(found.pos.x, 16),
         MC::floor_div(found.pos.z, 16)
     );
+    searcher_.insertH32Sample(found);
 }
 
 void SeedCracker::seedCrackerTransactionsLoop() {
@@ -142,9 +139,6 @@ void SeedCracker::inspectChunk(ChunkLoadedEvent& event) {
     if (dimension != 0) {
         return;
     }
-    if (!searched.insert(chunkKey(pos, dimension)).second) {
-        return;
-    }
     searchedChunks.fetch_add(1, std::memory_order_relaxed);
     if (!MCStructure::heightRangeOk(event)) {
         logger_.warn(
@@ -156,8 +150,8 @@ void SeedCracker::inspectChunk(ChunkLoadedEvent& event) {
         );
         return;
     }
-    sFinder.findInSnapshot(ChunkSnapshot::capture(event));
-    bFinder.findInSnapshot(BiomeSnapshot::capture(event));
+    sFinder.handleEvent(event);
+    bFinder.handleEvent(event);
 }
 
 void SeedCracker::onDisable() {
@@ -166,15 +160,6 @@ void SeedCracker::onDisable() {
 
 SeedCracker::~SeedCracker() {
     onDisable();
-}
-
-void SeedCracker::sendLine(const UiLogLevel lvl, char const* fmt, ...) {
-    char buf[512];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, args);
-    va_end(args);
-    uiEvents_.enqueue(UiEventHandler::handleLogging(std::string(buf), lvl));
 }
 
 void SeedCracker::shutdown() {
@@ -190,6 +175,8 @@ void SeedCracker::shutdown() {
         chunkListener.reset();
     }
 
+    searcher_.interrupt();
+    searcher_.wait();
     sFinder.stopWorker();
     bFinder.stopWorker();
     stopSeedCrackerTransactions();

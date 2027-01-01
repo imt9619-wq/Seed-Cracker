@@ -12,4 +12,5 @@ public:
     std::variant<MC::JavaLCGType, MC::StructureType> seedSearchID() override {
         return MC::StructureType::DesertTemple;
     }
+    int seedSearchChunkWithin() override { return 1; }
 };

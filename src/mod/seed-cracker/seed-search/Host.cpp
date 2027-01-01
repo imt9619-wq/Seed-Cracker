@@ -41,13 +41,14 @@ Host::Host() {
             availableDevice.deviceID = deviceStartInd;
             availableDevice.deviceName = device.getInfo<CL_DEVICE_NAME>();
             availableDevice.devicePlatform = platform.getInfo<CL_PLATFORM_NAME>();
+            availableDevices_.push_back(std::move(availableDevice));
             deviceStartInd++;
         }
     }
 }
 
 void Host::setDevice(int deviceToUse) {
-    if (deviceToUse >= 0 && deviceToUse < devices_.size()) {
+    if (deviceToUse >= 0 && deviceToUse < static_cast<int>(devices_.size())) {
         m_device = devices_[deviceToUse];
     }else{
         m_device = cl::Device::getDefault();

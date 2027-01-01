@@ -4,11 +4,13 @@
 
 #include "seed-search/SeedSearch.h"
 
+#include "kernel/High32.h"
 #include "kernel/JavaLCG.h"
 #include "kernel/MT19937.h"
 
 #include <algorithm>
-#include <string>
+#include <cmath>
+#include <exception>
 #include <utility>
 
 namespace {
@@ -75,8 +77,9 @@ bool isEnoughL48Samples(std::vector<Sample> const& samples, const uint64_t start
 }
 
 uint64_t biomeApproximateOdds(const MC::BiomeType biome) {
-    const double odds = 1.0 / 0.42 * std::pow(4.5, -static_cast<double>(MC::biomeRarityRank(biome)));
-    return static_cast<uint64_t>(odds);
+    const int rank = std::clamp(MC::biomeRarityRank(biome), 0, 4);
+    const double odds = (1.0 / 0.42) * std::pow(4.5, static_cast<double>(4 - rank));
+    return std::max<uint64_t>(2, static_cast<uint64_t>(odds));
 }
 
 bool isEnoughH32Samples(const std::vector<MC::Upper32BitSample>& samples, int& enoughAt) {
@@ -108,17 +111,43 @@ std::vector<Sample> samplesForSearch(std::vector<Sample> const& samples, int cut
 
 SeedSearch::~SeedSearch() {
     interrupt();
-    if (worker_.searchWorker.joinable()) {
-        worker_.searchWorker.join();
-    }
+    wait();
 }
 
 void SeedSearch::interrupt() {
     worker_.interrupt.store(true);
 }
 
-bool SeedSearch::samplesReady() const {
-    return l32Samples_.isEnoughSamples && jLcgSamples_.isEnoughSamples && u32Samples_.isEnoughSamples;
+void SeedSearch::wait() {
+    if (worker_.searchWorker.joinable()) {
+        worker_.searchWorker.join();
+    }
+}
+
+bool SeedSearch::isSearching() const {
+    return worker_.searchStarted.load();
+}
+
+SearchOpts SeedSearch::defaultOpts() {
+    SearchOpts opts;
+    opts.mc = MC_26_3;
+    return opts;
+}
+
+bool SeedSearch::checkSamples() {
+    if (!l32Samples_.isEnoughSamples) {
+        worker_.logger->warn("Not enough Lower 32 bit Structure samples to start seed search.");
+        return false;
+    }
+    if (!jLcgSamples_.isEnoughSamples) {
+        worker_.logger->warn("Not enough Java LCG Structure samples to start seed search.");
+        return false;
+    }
+    if (!u32Samples_.isEnoughSamples) {
+        worker_.logger->warn("Not enough Upper 32 bit Biome samples to start seed search.");
+        return false;
+    }
+    return true;
 }
 
 bool SeedSearch::isL32Ok() const {
@@ -177,16 +206,15 @@ void SeedSearch::startSearchWorker(Opts opts) {
     }
 
     try {
+        if (opts.mc == 0) {
+            opts.mc = MC_26_3;
+        }
         host_.setDevice(opts.deviceToUse);
 
-        const size_t workSize = opts.l32WorkSize == 0 ? 1u << 26 : opts.l32WorkSize;
+        const size_t workSize = opts.l32WorkSize == 0 ? 1u << 26 : static_cast<size_t>(opts.l32WorkSize);
         MT19937 mt(host_, l32Samples, opts.l32MaxMatches);
         JavaLCG lcg(std::move(jLcgSamples));
-        High32 high(std::move(u32Samples), opts.large ? 1 : 0, opts.h32ComputeThreads);
-
-        if (opts.mc != MC_26_3) {
-            worker_.logger->warn("High32 currently searches MC_26_3 only; ignoring requested mc %d.\n", opts.mc);
-        }
+        High32 high(std::move(u32Samples), opts.large ? 1 : 0, opts.h32ComputeThreads, opts.mc);
 
         std::vector<uint32_t> lower_matches;
         const auto lower_start = worker_.startTime;
@@ -201,9 +229,9 @@ void SeedSearch::startSearchWorker(Opts opts) {
         const auto lower_end = std::chrono::steady_clock::now();
         const auto lower_duration = std::chrono::duration_cast<std::chrono::seconds>(lower_end - lower_start);
         worker_.logger->info(
-            "Lower 32 finished; Found %zu matches; (%lld s)\n",
+            "Lower 32 finished; Found {} matches; ({} s)",
             lower_matches.size(),
-            static_cast<long long>(lower_duration.count())
+            lower_duration.count()
         );
 
         std::vector<std::pair<uint32_t, uint16_t>> mid_matches;
@@ -220,9 +248,9 @@ void SeedSearch::startSearchWorker(Opts opts) {
         const auto mid_end = std::chrono::steady_clock::now();
         const auto mid_duration = std::chrono::duration_cast<std::chrono::milliseconds>(mid_end - mid_start);
         worker_.logger->info(
-            "Mid 16 finished; Found %zu matches; (%lld ms)\n",
+            "Mid 16 finished; Found {} matches; ({} ms)",
             mid_matches.size(),
-            static_cast<long long>(mid_duration.count())
+            mid_duration.count()
         );
 
         std::vector<uint64_t> seeds;
@@ -242,20 +270,20 @@ void SeedSearch::startSearchWorker(Opts opts) {
         const auto upper_end = std::chrono::steady_clock::now();
         const auto upper_duration = std::chrono::duration_cast<std::chrono::seconds>(upper_end - upper_start);
         worker_.logger->info(
-            "Upper 32 finished (%zu threads); Found %zu matches; (%lld s)\n\n",
+            "Upper 32 finished ({} threads); Found {} matches; ({} s)",
             high.threadsSize(),
             seeds.size(),
-            static_cast<long long>(upper_duration.count())
+            upper_duration.count()
         );
 
-        worker_.logger->info("Found %zu matches. \n", seeds.size());
+        worker_.logger->info("Found {} matches.", seeds.size());
         if (seeds.size() == 1) {
             stopWorker(SearchStopReason::SeedSearchDoneSuccessfully, seeds[0]);
             return;
         }
         stopWorker(SearchStopReason::SeedSearchDoneFailed);
     } catch (std::exception const& e) {
-        worker_.logger->error("Seed search failed: %s\n", e.what());
+        worker_.logger->error("Seed search failed: {}", e.what());
         stopWorker(SearchStopReason::SeedSearchDoneFailed);
     }
 }
@@ -265,16 +293,16 @@ void SeedSearch::stopWorker(const SearchStopReason reason, const uint64_t seed)
     const auto end = std::chrono::steady_clock::now();
     const auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - worker_.startTime);
     worker_.logger->info(
-        "Seed search finished (Reason: %s); Elapsed time: %llds\n\n",
-        std::string(to_string(reason)).c_str(),
-        static_cast<long long>(duration.count())
+        "Seed search finished (Reason: {}); Elapsed time: {}s",
+        to_string(reason),
+        duration.count()
     );
     if (reason == SearchStopReason::SeedSearchDoneSuccessfully) {
-        worker_.logger->info("Found seed: %lld\n", static_cast<long long>(static_cast<int64_t>(seed)));
+        worker_.logger->info("Found seed: {}", static_cast<int64_t>(seed));
         worker_.handle->searchDone(true, seed);
     } else {
         if (reason == SearchStopReason::SeedSearchDoneFailed) {
-            worker_.logger->info("Failed to find a unique seed.\n");
+            worker_.logger->info("Failed to find a unique seed.");
         }
         worker_.handle->searchDone(false, 0);
     }

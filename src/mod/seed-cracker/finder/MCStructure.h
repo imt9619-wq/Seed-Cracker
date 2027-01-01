@@ -35,6 +35,12 @@ struct StructureMatching {
     bool tryGetMatch(ChunkSnapshot const& chunk, MC::BlockPos& outPos) const;
 };
 
+inline std::uint64_t chunkKey(ChunkPos const& pos, const int dimension) {
+    std::uint64_t const key = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(pos.x)) << 32)
+        | static_cast<std::uint32_t>(pos.z);
+    return key ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(dimension) + 1u) * 0x9E3779B97F4A7C15ULL;
+}
+
 class MCStructure {
 public:
     std::atomic<bool> disabled{false};

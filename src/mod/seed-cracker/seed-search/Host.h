@@ -3,16 +3,14 @@
 //
 
 #pragma once
+#include "SearchTypes.h"
+
 #include <string>
 #include <CL/opencl.hpp>
 
 class Host {
 public:
-    struct AvailableDevice {
-        int deviceID;
-        std::string deviceName;
-        std::string devicePlatform;
-    };
+    using AvailableDevice = ::AvailableDevice;
     struct Config {
         int deviceToUse = -1;
     };

@@ -1,10 +1,13 @@
 #pragma once
 
+#include "SearchTypes.h"
+
 #include <atomic>
 #include <blockingconcurrentqueue.h>
-#include <string>
-
+#include <cstdint>
 #include <functional>
+#include <string>
+#include <vector>
 
 class ModUI;
 
@@ -31,7 +34,8 @@ public:
     );
     static Event handleHookFinderDisabled(char const* name, std::atomic<bool>* enabled);
     static Event handleLogging(std::string log, UiLogLevel lvl = UiLogLevel::Info);
-
+    static Event handleDefaultOpts(SearchOpts opts, std::vector<AvailableDevice> available_devices);
+    static Event handleNewSuccessfulSeedResult(uint64_t seed);
 };
 
 using UiEventQueue = moodycamel::BlockingConcurrentQueue<UiEventHandler::Event>;

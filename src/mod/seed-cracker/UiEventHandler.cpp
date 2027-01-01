@@ -55,3 +55,21 @@ UiEventHandler::Event UiEventHandler::handleLogging(std::string log, UiLogLevel 
         ui.menu_component_.uiLog_.logs_.emplace_back(color, std::move(log));
     };
 }
+
+UiEventHandler::Event UiEventHandler::handleDefaultOpts(
+    SearchOpts opts,
+    std::vector<AvailableDevice> available_devices
+) {
+    return [opts, available_devices = std::move(available_devices)](ModUI& ui) {
+        ui.menu_component_.searcherConfig_.defaultOpts = opts;
+        ui.menu_component_.searcherConfig_.currentOpts = opts;
+        ui.menu_component_.searcherConfig_.available_devices_ = available_devices;
+    };
+}
+
+UiEventHandler::Event UiEventHandler::handleNewSuccessfulSeedResult(uint64_t seed) {
+    return [seed](ModUI& ui) {
+        ui.menu_component_.foundSeed_ = seed;
+        ui.menu_component_.hasFoundSeed_ = true;
+    };
+}

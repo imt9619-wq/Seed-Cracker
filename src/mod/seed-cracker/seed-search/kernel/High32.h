@@ -47,11 +47,17 @@ struct Worker {
 class High32 {
     std::vector<MC::Upper32BitSample> m_want;
     int m_large = 0;
+    int m_mc = MC_26_3;
     size_t computeThreads_ = 1;
     mutable std::vector<std::unique_ptr<Worker>> workers_;
 public:
     static size_t defaultComputeThreads() { return std::thread::hardware_concurrency(); }
-    explicit High32(std::vector<MC::Upper32BitSample> want_match, int large_biomes = 0, size_t computeThreads = 0);
+    explicit High32(
+        std::vector<MC::Upper32BitSample> want_match,
+        int large_biomes = 0,
+        size_t computeThreads = 0,
+        int mc = MC_26_3
+    );
     ~High32() = default;
     High32(const High32&) = delete;
     High32& operator=(const High32&) = delete;
