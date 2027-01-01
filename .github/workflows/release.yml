@@ -62,18 +62,14 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
       - uses: actions/download-artifact@v8
         with:
           name: ${{ github.event.repository.name }}-${{ github.sha }}-client-windows-x64
           path: artifact
 
       - run: |
-          cp CHANGELOG.md LICENSE README.md THIRD_PARTY_NOTICES.md artifact/
-
-      - run: |
-          zip -r ../${{ github.event.repository.name }}-client-windows-x64.zip *
+          rm -f Levi-Seed-Cracker/Levi-Seed-Cracker.pdb
+          zip -r ../Seed-Cracker-client-windows-x64.zip Levi-Seed-Cracker
         working-directory: artifact
 
       - uses: softprops/action-gh-release@v3
